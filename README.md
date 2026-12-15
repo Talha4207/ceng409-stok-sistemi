@@ -17,9 +17,9 @@ Bu proje; 5 farklı depo (Ana Arka Depo, Soğuk Hava Deposu, Market Satış Reyo
 * **Eşzamanlılık ve Hata Koruması:** `LockService` kilidi, mükerrer işlem token'ı ve işlem öncesi özet onay penceresi.
 
 ## Canlı Uygulama ve Test Hesapları
-* **Canlı Web App Bağlantısı:** `https://script.google.com/macros/s/AKfycbzYu-X5l5e2tWmEiB9BppZ513RJObinHI666Zg72VCfJA3DAt9Ii6Kiw5udWhrq2u0trw/exec`
+* **Canlı Web App Bağlantısı:** `https://script.google.com/macros/s/AKfycbwEsF8fQHKnwaV4zVWqIQailVEJgJuzFSYXC9EiByGwDLmxJYeTB1MlZ9s3-ZBKx9S-/exec`
 * **Depo Sorumlusu Test Hesabı:** User ID: `101` | Şifre: `1234`
-* **Depo Personeli Test Hesabı:** User ID: `201` | Şifre: `1234`
+* **Depo Personeli Test Hesabı:** User ID: `201` | Şifre: `1453`
 
 ## Proje Ekibi
 * Talha Yıldız
