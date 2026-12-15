@@ -14,6 +14,28 @@ const GROUP_DEFAULT_DAYS = {
   'Temizlik & Kağıt Ürünleri': 730
 };
 
+// BİRİM BAZLI SORUMLU ONAY SINIRLARI (SINIR MİKTARLARI DAHİL >= 2 SORUMLU ONAYI GEREKİR)
+const APPROVAL_THRESHOLDS = {
+  'adet': 100,
+  'paket': 100,
+  'kg': 20,
+  'kilogram': 20,
+  'litre': 50,
+  'lt': 50,
+  'koli': 10,
+  'kutu': 20,
+  'rulo': 20
+};
+
+function checkRequiresApprovalByUnit(birim, qty) {
+  const cleanUnit = String(birim || '').trim().toLowerCase();
+  const limit = APPROVAL_THRESHOLDS[cleanUnit];
+  if (limit === undefined) {
+    return false;
+  }
+  return Number(qty) >= limit;
+}
+
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Anadolu WMS - Kurumsal Market & Depo Yönetim Sistemi')
@@ -57,6 +79,13 @@ function resolveProductShelfLife(prod) {
     return GROUP_DEFAULT_DAYS[prod.UrunGrubu];
   }
   return 30;
+}
+
+function formatProductLabelWithCode(prod, fallbackId) {
+  if (!prod) return fallbackId || '-';
+  const kod = prod.UrunKodu ? `[${prod.UrunKodu}] ` : '';
+  const ad = prod.UrunAdi || fallbackId || 'Bilinmeyen Ürün';
+  return `${kod}${ad}`;
 }
 
 function ensureSystemSheets() {
@@ -136,7 +165,7 @@ function checkAndNotifyExpiringStocks() {
 
       if (!alreadyNotifiedToday) {
         const prod = products.find(p => p.ProductID === s.ProductID) || {};
-        const urunAdi = prod.UrunAdi || s.ProductID;
+        const urunEtiket = formatProductLabelWithCode(prod, s.ProductID);
         const grupAdi = prod.UrunGrubu || 'Genel';
         const rafOmru = resolveProductShelfLife(prod);
         const birim = prod.OlcuBirimi || 'Adet';
@@ -145,14 +174,14 @@ function checkAndNotifyExpiringStocks() {
         let baslik = '';
         let mesaj = '';
         if (kalanGun < 0) {
-          baslik = `SÜRESİ DOLDU (${Math.abs(kalanGun)} Gün Geçti): ${urunAdi}`;
-          mesaj = `[${grupAdi}] ${s.WarehouseID} deposundaki ${urunAdi} (${qty} ${birim}) ürününün ${rafOmru} günlük stok süresi dolmuştur! SKT: ${sktFormatted}.`;
+          baslik = `SÜRESİ DOLDU (${Math.abs(kalanGun)} Gün Geçti): ${urunEtiket}`;
+          mesaj = `[${grupAdi}] ${s.WarehouseID} deposundaki ${urunEtiket} (${qty} ${birim}) ürününün ${rafOmru} günlük stok süresi dolmuştur! SKT: ${sktFormatted}.`;
         } else if (kalanGun === 0) {
-          baslik = `SON GÜN UYARISI (Bugün Doluyor): ${urunAdi}`;
-          mesaj = `[${grupAdi}] ${s.WarehouseID} deposundaki ${urunAdi} (${qty} ${birim}) ürününün ${rafOmru} günlük stok süresi BUGÜN (${sktFormatted}) doluyor!`;
+          baslik = `SON GÜN UYARISI (Bugün Doluyor): ${urunEtiket}`;
+          mesaj = `[${grupAdi}] ${s.WarehouseID} deposundaki ${urunEtiket} (${qty} ${birim}) ürününün ${rafOmru} günlük stok süresi BUGÜN (${sktFormatted}) doluyor!`;
         } else {
-          baslik = `Stok Süresi Uyarısı (${kalanGun} Gün Kaldı): ${urunAdi}`;
-          mesaj = `[${grupAdi}] ${s.WarehouseID} deposundaki ${urunAdi} (${qty} ${birim}) ürününün ${rafOmru} günlük stok süresine ${kalanGun} gün kaldı! SKT: ${sktFormatted}.`;
+          baslik = `Stok Süresi Uyarısı (${kalanGun} Gün Kaldı): ${urunEtiket}`;
+          mesaj = `[${grupAdi}] ${s.WarehouseID} deposundaki ${urunEtiket} (${qty} ${birim}) ürününün ${rafOmru} günlük stok süresine ${kalanGun} gün kaldı! SKT: ${sktFormatted}.`;
         }
 
         createNotification(
@@ -332,7 +361,6 @@ function getDashboardData(userRol) {
       urunAdi: prod.UrunAdi || 'Bilinmeyen Ürün',
       urunGrubu: prod.UrunGrubu || 'Genel',
       olcuBirimi: prod.OlcuBirimi || '',
-      gorselUrl: prod.GorselURL || '',
       stokSuresiGun: stokSuresiGun,
       warehouseId: s.WarehouseID,
       depoAdi: wh.DepoAdi || '-',
@@ -358,7 +386,7 @@ function getDashboardData(userRol) {
       id: t.TransactionID,
       tarih: String(tarihStr),
       tur: t.IslemTuru,
-      urun: prod.UrunAdi || t.ProductID,
+      urun: formatProductLabelWithCode(prod, t.ProductID),
       urunKodu: prod.UrunKodu || '',
       kaynak: t.KaynakDepoID || '-',
       hedef: t.HedefDepoID || '-',
@@ -375,6 +403,7 @@ function getDashboardData(userRol) {
   if (userRol === 'Sorumlu') {
     const notifData = getSheetData('Notifications').rows;
     notifications = notifData.slice(-50).reverse().map(n => {
+      const prod = products.find(p => String(p.ProductID) === String(n.ProductID)) || null;
       let tStr = n.TarihSaat;
       if (n.TarihSaat instanceof Date) {
         tStr = Utilities.formatDate(n.TarihSaat, TIMEZONE, 'dd.MM.yyyy HH:mm');
@@ -386,6 +415,10 @@ function getDashboardData(userRol) {
         tur: n.BildirimTuru,
         baslik: n.Baslik,
         mesaj: n.Mesaj,
+        productId: n.ProductID || '',
+        urunKodu: prod ? (prod.UrunKodu || '') : '',
+        urunAdi: prod ? (prod.UrunAdi || '') : '',
+        warehouseId: n.WarehouseID || '',
         okunduMu: n.OkunduMu === true || String(n.OkunduMu).toUpperCase() === 'TRUE',
         olusturan: n.OlusturanUserID
       };
@@ -404,7 +437,8 @@ function getDashboardData(userRol) {
         tarih: String(tStr),
         islemTuru: a.IslemTuru,
         productId: a.ProductID,
-        urunAdi: prod.UrunAdi || a.ProductID,
+        urunKodu: prod.UrunKodu || '',
+        urunAdi: formatProductLabelWithCode(prod, a.ProductID),
         olcuBirimi: prod.OlcuBirimi || '',
         kaynakDepoId: a.KaynakDepoID || '-',
         hedefDepoId: a.HedefDepoID || '-',
@@ -454,7 +488,7 @@ function markAllNotificationsRead(userRol) {
   return { success: true };
 }
 
-// 3. STOK HAREKETİ & YÜKSEK MİKTAR ÇİFT SORUMLU ONAYI
+// 3. STOK HAREKETİ & BİRİM BAZLI ÇİFT SORUMLU ONAYI (SINIR MİKTARLARI DAHİL >=)
 function processStockTransaction(payload) {
   const lock = LockService.getScriptLock();
   try {
@@ -499,11 +533,10 @@ function processStockTransaction(payload) {
       }
     }
 
-    const birimLower = String(targetProd.OlcuBirimi || '').trim().toLowerCase();
-    const isAdetOver100 = (birimLower === 'adet' && qty > 100);
-    const isKgOver20 = ((birimLower === 'kg' || birimLower === 'kilogram') && qty > 20);
+    // SINIR MİKTARLARI DAHİL (>=): 100 Adet, 100 Paket, 20 Kg, 50 Litre, 10 Koli, 20 Kutu, 20 Rulo
+    const needsApproval = checkRequiresApprovalByUnit(targetProd.OlcuBirimi, qty);
 
-    if ((islemTuru === 'GIRIS' || islemTuru === 'CIKIS') && (isAdetOver100 || isKgOver20)) {
+    if ((islemTuru === 'GIRIS' || islemTuru === 'CIKIS') && needsApproval) {
       const { notifSheet, approvalSheet } = ensureSystemSheets();
       const existingApprovals = getSheetData('PendingApprovals').rows;
 
@@ -515,6 +548,7 @@ function processStockTransaction(payload) {
       const nowStr = getNowTR();
       const yon = islemTuru === 'GIRIS' ? 'Stok Girişi' : 'Stok Çıkışı';
       const depoId = islemTuru === 'GIRIS' ? hedefDepoId : kaynakDepoId;
+      const urunEtiket = formatProductLabelWithCode(targetProd, productId);
 
       approvalSheet.appendRow([
         newAppId, "'" + nowStr, islemTuru, productId,
@@ -526,8 +560,8 @@ function processStockTransaction(payload) {
       createNotification(
         notifSheet,
         'ONAY_BEKLIYOR',
-        `2 Sorumlu Onayı Gerekli (${newAppId}): ${targetProd.UrunAdi}`,
-        `${userAdSoyad} (ID: ${userId}), ${depoId} deposu için ${qty} ${targetProd.OlcuBirimi} ${yon.toLowerCase()} talebi oluşturdu. İşlemin gerçekleşmesi için 2 sorumlunun onayı bekleniyor.`,
+        `2 Sorumlu Onayı Gerekli (${newAppId}): ${urunEtiket}`,
+        `${userAdSoyad} (ID: ${userId}), ${depoId} deposu için ${urunEtiket} ürününde ${qty} ${targetProd.OlcuBirimi} ${yon.toLowerCase()} talebi oluşturdu. İşlemin gerçekleşmesi için 2 sorumlunun onayı bekleniyor.`,
         productId,
         depoId,
         `${userId} (${userAdSoyad})`
@@ -537,7 +571,7 @@ function processStockTransaction(payload) {
         success: true,
         requiresApproval: true,
         approvalId: newAppId,
-        message: `ONAY GEREKLİ (${newAppId}): ${qty} ${targetProd.OlcuBirimi} miktarındaki ${yon.toLowerCase()} işlemi limite takıldı. 2 Sorumlu onayı tamamlandığında stok güncellenecektir.`
+        message: `ONAY GEREKLİ (${newAppId}): ${urunEtiket} için ${qty} ${targetProd.OlcuBirimi} miktarındaki ${yon.toLowerCase()} işlemi onay sınırında/üzerinde olduğu için beklemeye alındı. 2 Sorumlu onayı tamamlandığında stok güncellenecektir.`
       };
     }
 
@@ -561,6 +595,7 @@ function executeStockUpdate(params) {
 
   const rafOmruGun = resolveProductShelfLife(targetProd);
   const hesaplananSkt = (ozelSkt && String(ozelSkt).trim()) ? String(ozelSkt).trim() : addDaysToTodayStr(rafOmruGun);
+  const urunEtiket = formatProductLabelWithCode(targetProd, productId);
 
   let oncekiStok = 0;
   let yeniStok = 0;
@@ -657,8 +692,8 @@ function executeStockUpdate(params) {
     createNotification(
       notifSheet,
       'KRITIK_STOK',
-      `Kritik Stok Uyarısı: ${targetProd.UrunAdi}`,
-      `${kontrolDepoId} deposunda stok kritik eşiğin (${kritikEsik} ${targetProd.OlcuBirimi}) altına düştü! Güncel stok: ${yeniStok} ${targetProd.OlcuBirimi}.`,
+      `Kritik Stok Uyarısı: ${urunEtiket}`,
+      `${kontrolDepoId} deposunda ${urunEtiket} ürünü kritik eşiğin (${kritikEsik} ${targetProd.OlcuBirimi}) altına düştü! Güncel stok: ${yeniStok} ${targetProd.OlcuBirimi}.`,
       productId,
       kontrolDepoId,
       `${userId} (${userAdSoyad || ''})`
@@ -706,14 +741,17 @@ function approveOrRejectTransaction(payload) {
     }
 
     const { notifSheet } = ensureSystemSheets();
+    const prodData = getSheetData('Products');
+    const targetProd = prodData.rows.find(p => p.ProductID === targetApp.ProductID);
+    const urunEtiket = formatProductLabelWithCode(targetProd, targetApp.ProductID);
 
     if (karar === 'REDDET') {
       appData.sheet.getRange(targetApp._rowIndex, 11).setValue('REDDEDILDI');
       createNotification(
         notifSheet,
         'ONAY_REDDEDILDI',
-        `Talep Reddedildi (${approvalId})`,
-        `${userAdSoyad} (ID: ${sId}), ${targetApp.TalepEdenAdSoyad} tarafından oluşturulan ${approvalId} kodlu yüksek miktarlı işlemi reddetti.`,
+        `Talep Reddedildi (${approvalId}): ${urunEtiket}`,
+        `${userAdSoyad} (ID: ${sId}), ${targetApp.TalepEdenAdSoyad} tarafından ${urunEtiket} ürünü için oluşturulan ${approvalId} kodlu yüksek miktarlı işlemi reddetti.`,
         targetApp.ProductID,
         targetApp.HedefDepoID || targetApp.KaynakDepoID,
         `${sId} (${userAdSoyad})`
@@ -729,8 +767,6 @@ function approveOrRejectTransaction(payload) {
         message: `1. Sorumlu onayı (${userAdSoyad}) kaydedildi. İşlemin tamamlanması için 1 sorumlu onayı daha bekleniyor.`
       };
     } else {
-      const prodData = getSheetData('Products');
-      const targetProd = prodData.rows.find(p => p.ProductID === targetApp.ProductID);
       if (!targetProd) {
         return { success: false, message: 'İlgili ürün sistemde bulunamadı!' };
       }
@@ -759,8 +795,8 @@ function approveOrRejectTransaction(payload) {
       createNotification(
         notifSheet,
         'ONAY_TAMAMLANDI',
-        `2 Sorumlu Onayı Tamamlandı (${approvalId})`,
-        `${targetApp.Onay1AdSoyad} ve ${userAdSoyad} onayı ile ${targetProd.UrunAdi} (${targetApp.Miktar} ${targetProd.OlcuBirimi}) işlemi stoklara işlendi.`,
+        `2 Sorumlu Onayı Tamamlandı (${approvalId}): ${urunEtiket}`,
+        `${targetApp.Onay1AdSoyad} ve ${userAdSoyad} onayı ile ${urunEtiket} (${targetApp.Miktar} ${targetProd.OlcuBirimi}) işlemi stoklara işlendi.`,
         targetApp.ProductID,
         targetApp.HedefDepoID || targetApp.KaynakDepoID,
         `${sId} (${userAdSoyad})`
@@ -786,7 +822,7 @@ function addNewProduct(payload) {
   }
 
   try {
-    const { urunKodu, urunAdi, urunGrubu, olcuBirimi, kritikEsik, stokSuresiGun, gorselUrl, baslangicDepoId, baslangicMiktar, userId, userAdSoyad, userRol } = payload;
+    const { urunKodu, urunAdi, urunGrubu, olcuBirimi, kritikEsik, stokSuresiGun, baslangicDepoId, baslangicMiktar, userId, userAdSoyad, userRol } = payload;
 
     if (userRol !== 'Sorumlu') {
       return { success: false, message: 'Yetkisiz işlem! Yeni ürün kartını yalnızca Depo Sorumlusu ekleyebilir.' };
@@ -799,7 +835,6 @@ function addNewProduct(payload) {
     const esik = Number(kritikEsik);
     const rafOmru = Number(stokSuresiGun) || GROUP_DEFAULT_DAYS[grup] || 30;
     const ilkMiktar = Number(baslangicMiktar) || 0;
-    const imgUrl = String(gorselUrl || '').trim();
 
     if (!kod || !ad) {
       return { success: false, message: 'Ürün kodu ve ürün adı boş bırakılamaz!' };
@@ -822,9 +857,9 @@ function addNewProduct(payload) {
 
     const hasGroupCol = prodData.headers.indexOf('UrunGrubu') !== -1;
     if (hasGroupCol) {
-      prodData.sheet.appendRow([newProdId, kod, ad, birim, esik, imgUrl, grup, rafOmru]);
+      prodData.sheet.appendRow([newProdId, kod, ad, birim, esik, '', grup, rafOmru]);
     } else {
-      prodData.sheet.appendRow([newProdId, kod, ad, birim, esik, imgUrl, rafOmru]);
+      prodData.sheet.appendRow([newProdId, kod, ad, birim, esik, '', rafOmru]);
     }
 
     if (ilkMiktar > 0 && baslangicDepoId) {
@@ -837,6 +872,7 @@ function addNewProduct(payload) {
       const newStockId = 'STK-' + String(stockData.rows.length + 1).padStart(3, '0');
       const newTxId = 'TRX-' + String(txData.rows.length + 1).padStart(3, '0');
       const islemYapanLabel = `${userId} (${userAdSoyad || ''})`;
+      const urunEtiket = `[${kod}] ${ad}`;
 
       stockData.sheet.appendRow([newStockId, newProdId, baslangicDepoId, ilkMiktar, "'" + nowStr, "'" + todayStr, "'" + sktStr]);
       txData.sheet.appendRow([
@@ -847,8 +883,8 @@ function addNewProduct(payload) {
       if (ilkMiktar < esik) {
         createNotification(
           notifSheet, 'KRITIK_STOK',
-          `Kritik Stok Uyarısı: ${ad}`,
-          `${baslangicDepoId} deposunda açılış stoğu (${ilkMiktar} ${birim}) kritik eşiğin (${esik} ${birim}) altında!`,
+          `Kritik Stok Uyarısı: ${urunEtiket}`,
+          `${baslangicDepoId} deposunda ${urunEtiket} açılış stoğu (${ilkMiktar} ${birim}) kritik eşiğin (${esik} ${birim}) altında!`,
           newProdId, baslangicDepoId, islemYapanLabel
         );
       }
@@ -856,7 +892,7 @@ function addNewProduct(payload) {
       checkAndNotifyExpiringStocks();
     }
 
-    return { success: true, message: `Yeni ürün eklendi: ${kod} - ${ad} [${grup} • Stok Süresi: ${rafOmru} Gün]` };
+    return { success: true, message: `Yeni ürün eklendi: [${kod}] ${ad} [${grup} • Stok Süresi: ${rafOmru} Gün]` };
   } finally {
     lock.releaseLock();
   }
@@ -914,4 +950,30 @@ function deleteProduct(payload) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// 6. ÇEVRİMDIŞI KUYRUK EŞİTLEME (İNTERNET GELDİĞİNDE OTOMATİK ÇALIŞIR)
+function syncOfflineTransactions(queue) {
+  if (!queue || !Array.isArray(queue) || queue.length === 0) {
+    return { success: true, syncedCount: 0, results: [] };
+  }
+
+  const results = [];
+  let syncedCount = 0;
+
+  queue.forEach(item => {
+    const offlineTime = item.offlineTimestamp || getNowTR();
+    item.aciklama = `${item.aciklama || '-'} [Çevrimdışı Kayıt: ${offlineTime}]`;
+    const res = processStockTransaction(item);
+    results.push(res);
+    if (res && res.success) {
+      syncedCount++;
+    }
+  });
+
+  return {
+    success: true,
+    syncedCount: syncedCount,
+    results: results
+  };
 }
