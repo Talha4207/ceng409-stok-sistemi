@@ -6,6 +6,8 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- BARKOD ÜRETİCİ KÜTÜPHANESİ (CODE128) -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
     :root {
       --navy-900: #0b132b;
@@ -31,7 +33,7 @@
       padding: 20px;
     }
     .auth-card-split {
-      max-width: 880px;
+      max-width: 860px;
       width: 100%;
       background: #ffffff;
       border-radius: 26px;
@@ -46,8 +48,7 @@
     }
     .auth-brand-pane {
       position: relative;
-      background: linear-gradient(160deg, rgba(11, 19, 43, 0.85) 0%, rgba(29, 78, 216, 0.78) 100%),
-                  url('https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=900&q=80') center/cover no-repeat;
+      background: linear-gradient(155deg, #0b132b 0%, #1e3a8a 55%, #1d4ed8 100%);
       color: #ffffff;
       padding: 46px 38px;
       display: flex;
@@ -58,11 +59,10 @@
       display: inline-flex;
       align-items: center;
       gap: 14px;
-      background: rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.12);
       padding: 12px 18px;
       border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       width: fit-content;
     }
     .auth-form-pane {
@@ -214,7 +214,7 @@
 
     .product-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 14px;
     }
     .stock-item-card {
@@ -234,53 +234,82 @@
     .stock-item-card.expiring-border {
       border: 2px solid #f59e0b;
     }
-    .product-img-wrap {
-      position: relative;
-      height: 145px;
-      background: #e2e8f0;
-      overflow: hidden;
+    .card-top-bar {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
     }
-    .product-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
+    .code-and-barcode-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex-wrap: wrap;
     }
     .prod-code-badge {
-      position: absolute;
-      top: 10px; left: 10px;
-      background: rgba(11, 19, 43, 0.85);
-      backdrop-filter: blur(6px);
+      background: #0b132b;
       color: #fff;
       font-size: 0.72rem;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 8px;
+      white-space: nowrap;
+    }
+    .inline-barcode-pill {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 2px 6px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .inline-barcode-pill:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+    .inline-barcode-pill svg {
+      height: 22px;
+      max-width: 115px;
+      display: block;
+    }
+    .inline-barcode-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.58rem;
+      font-weight: 800;
+      color: #1e293b;
+      line-height: 1.1;
+      margin-top: 1px;
     }
     .prod-status-badge {
-      position: absolute;
-      top: 10px; right: 10px;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .status-crit { background: #dc2626; color: #fff; }
     .status-ok { background: #16a34a; color: #fff; }
-    .status-unit { background: rgba(37, 99, 235, 0.9); color: #fff; }
+    .status-unit { background: #2563eb; color: #fff; }
 
-    .skt-pill-overlay {
-      position: absolute;
-      bottom: 8px; left: 10px;
-      font-size: 0.7rem;
+    .skt-pill-inline {
+      display: inline-block;
+      font-size: 0.71rem;
       font-weight: 700;
       padding: 3px 9px;
       border-radius: 7px;
-      backdrop-filter: blur(6px);
+      margin-bottom: 8px;
     }
-    .skt-warn { background: rgba(245, 158, 11, 0.95); color: #0f172a; }
-    .skt-expired { background: rgba(220, 38, 38, 0.95); color: #fff; }
-    .skt-safe { background: rgba(15, 23, 42, 0.78); color: #f8fafc; }
+    .skt-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .skt-expired { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .skt-safe { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
 
     .group-tag {
       display: inline-block;
@@ -291,7 +320,7 @@
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 6px;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
 
     .panel-card {
@@ -306,18 +335,23 @@
     .selected-prod-preview {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
-      padding: 10px;
+      padding: 12px 14px;
       margin-bottom: 14px;
     }
-    .selected-prod-preview img {
-      width: 56px; height: 56px;
-      border-radius: 10px;
-      object-fit: cover;
-      border: 1px solid #cbd5e1;
+    .preview-icon-box {
+      width: 44px; height: 44px;
+      border-radius: 11px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
     }
 
     .mobile-bottom-nav {
@@ -360,7 +394,7 @@
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
     }
 
-    /* ================= SİTE İÇİ MOBİL UYUMLU ONAY PENCERESİ (MODAL) ================= */
+    /* ================= SİTE İÇİ MOBİL UYUMLU ONAY & UYARI PENCERESİ ================= */
     .custom-confirm-backdrop {
       position: fixed;
       inset: 0;
@@ -399,6 +433,14 @@
       align-items: center;
       gap: 12px;
     }
+    .offline-modal-header {
+      background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+      color: #ffffff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
     .confirm-detail-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -412,6 +454,67 @@
   </style>
 </head>
 <body>
+
+<!-- ==================== BÜYÜTÜLMÜŞ BARKOD ETİKET PENCERESİ ==================== -->
+<div id="barcodeZoomOverlay" class="custom-confirm-backdrop d-none" style="z-index: 10060;" onclick="closeBarcodeZoom()">
+  <div class="custom-confirm-box" onclick="event.stopPropagation()">
+    <div class="confirm-modal-header">
+      <div class="bg-white bg-opacity-15 rounded-3 p-2 d-flex align-items-center justify-content-center">
+        <i class="bi bi-upc-scan fs-4 text-info"></i>
+      </div>
+      <div>
+        <div class="fw-bolder" style="font-size: 0.98rem;">DEPO & RAF KONUM BARKODU</div>
+        <div style="font-size: 0.72rem; opacity: 0.85;">El Terminali / Kamera Okutma Etiketi</div>
+      </div>
+    </div>
+
+    <div class="p-4 text-center">
+      <div class="fw-bold text-dark fs-6 mb-1" id="zoomBarcodeProdName">-</div>
+      <div class="badge bg-primary mb-3 px-3 py-1.5" id="zoomBarcodeLocation">-</div>
+
+      <div class="bg-white border border-2 rounded-4 p-3 mb-3 shadow-sm">
+        <svg id="zoomBarcodeSvg" class="w-100" style="max-height: 110px;"></svg>
+        <div class="fw-bolder font-monospace fs-5 text-dark mt-1" id="zoomBarcodeValue">-</div>
+      </div>
+
+      <p class="text-muted small mb-3">
+        Barkod Yapısı: <b>Ürün Kodu - Depo Kodu - Raf Kodu</b>
+      </p>
+
+      <button type="button" class="btn btn-dark w-100 py-2.5 fw-bold rounded-3" onclick="closeBarcodeZoom()">
+        Kapat
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== İNTERNET KESİNTİSİ UYARI PENCERESİ ==================== -->
+<div id="offlineWarningOverlay" class="custom-confirm-backdrop d-none" style="z-index: 10050;">
+  <div class="custom-confirm-box border-danger border-2">
+    <div class="offline-modal-header">
+      <div class="bg-white bg-opacity-20 rounded-3 p-2 d-flex align-items-center justify-content-center">
+        <i class="bi bi-wifi-off fs-4 text-white"></i>
+      </div>
+      <div>
+        <div class="fw-bolder" style="font-size: 0.98rem;">BAĞLANTI KESİNTİSİ</div>
+        <div style="font-size: 0.72rem; opacity: 0.9;">Çevrimdışı Koruma Modu Aktif</div>
+      </div>
+    </div>
+
+    <div class="p-4 text-center">
+      <div class="fs-1 text-danger mb-2"><i class="bi bi-cloud-slash-fill"></i></div>
+      <p class="fw-bold text-danger fs-5 mb-2">
+        İnternet bağlantınız kesildi. Lütfen bağlantınızı kontrol edin.
+      </p>
+      <p class="text-muted small mb-4">
+        Bağlantı yokken yaptığınız stok işlemleri cihaz hafızasına kaydedilecek ve internet bağlantınız geri geldiğinde otomatik olarak sisteme aktarılacaktır.
+      </p>
+      <button type="button" class="btn btn-danger w-100 py-2.5 fw-bold rounded-3 shadow-sm" onclick="closeOfflineWarning()">
+        Tamam, Anladım
+      </button>
+    </div>
+  </div>
+</div>
 
 <!-- ==================== SİTE İÇİ ÖZEL ONAY PENCERESİ ==================== -->
 <div id="customConfirmOverlay" class="custom-confirm-backdrop d-none">
@@ -445,7 +548,7 @@
   </div>
 </div>
 
-<!-- ==================== 1. ÖZEL FİRMA LOGOLU GİRİŞ EKRANI ==================== -->
+<!-- ==================== 1. GİRİŞ EKRANI ==================== -->
 <div id="loginSection" class="auth-container">
   <div class="auth-card-split">
     <div class="auth-brand-pane">
@@ -464,7 +567,7 @@
         </div>
 
         <h3 class="fw-bold mb-2">Hızlı, Güvenli ve İzlenebilir Stok Yönetimi</h3>
-        <p class="small opacity-85 mb-0">Tüm şube, soğuk hava deposu ve reyon stok hareketlerini tek merkezden anlık olarak yönetin.</p>
+        <p class="small opacity-85 mb-0">Tüm şube, soğuk hava deposu ve reyon stok hareketlerini barkodlu konum takibiyle tek merkezden yönetin.</p>
       </div>
     </div>
 
@@ -560,6 +663,9 @@
       </div>
 
       <div class="d-flex align-items-center gap-2">
+        <span id="offlineBadgeHeader" class="badge bg-danger px-2.5 py-2 d-none">
+          <i class="bi bi-wifi-off me-1"></i> Çevrimdışı (<span id="offlineQueueCountBadge">0</span>)
+        </span>
         <span class="badge bg-dark border border-secondary px-2 py-2 d-none d-sm-inline" id="headerClockBadge">GMT+3</span>
         <span class="badge bg-primary px-3 py-2" id="headerRoleBadge">SORUMLU</span>
 
@@ -678,8 +784,8 @@
         <div class="row g-2 align-items-center">
           <div class="col-md-4">
             <div class="input-group">
-              <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-              <input type="text" id="searchInput" class="form-control border-start-0 ps-0" placeholder="Depolarda ürün adı veya kodu ara..." onkeyup="filterStocks()">
+              <span class="input-group-text bg-white border-end-0"><i class="bi bi-upc-scan text-primary"></i></span>
+              <input type="text" id="searchInput" class="form-control border-start-0 ps-0" placeholder="Ürün adı, kodu veya barkod okut/ara..." onkeyup="filterStocks()">
             </div>
           </div>
           <div class="col-md-4">
@@ -713,7 +819,7 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <div>
             <h5 class="fw-bold mb-0"><i class="bi bi-grid-3x3-gap-fill text-primary"></i> Tüm Ürünler Kataloğu</h5>
-            <small class="text-muted">Her ürün grubuna göre belirlenmiş stok süreleri ve toplam depo miktarları</small>
+            <small class="text-muted">Ürün kodları yanında depo-raf konum barkodları ve toplam depo miktarları</small>
           </div>
           <span class="badge bg-primary fs-6 px-3 py-2" id="catalogCountBadge">0 Ürün</span>
         </div>
@@ -721,8 +827,8 @@
         <div class="row g-2 align-items-center">
           <div class="col-md-4">
             <div class="input-group">
-              <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-              <input type="text" id="catalogSearchInput" class="form-control border-start-0 ps-0" placeholder="Ürün adı veya kodu ara..." onkeyup="renderAllProductsCatalog()">
+              <span class="input-group-text bg-white border-end-0"><i class="bi bi-upc-scan text-primary"></i></span>
+              <input type="text" id="catalogSearchInput" class="form-control border-start-0 ps-0" placeholder="Ürün adı, kodu veya barkod ara..." onkeyup="renderAllProductsCatalog()">
             </div>
           </div>
           <div class="col-md-4">
@@ -758,7 +864,7 @@
         </div>
       </div>
 
-      <div class="panel-card mx-auto" style="max-width: 620px;" id="txFormCard">
+      <div class="panel-card mx-auto" style="max-width: 640px;" id="txFormCard">
         <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
           <i class="bi bi-arrow-left-right text-primary"></i> Stok Hareketi Oluştur
         </h5>
@@ -779,21 +885,27 @@
         </div>
 
         <div class="selected-prod-preview" id="selectedProdPreview">
-          <img id="previewProdImg" src="" alt="Ürün Görseli" onerror="this.src=FALLBACK_IMG">
-          <div>
-            <div class="fw-bold small" id="previewProdName">-</div>
-            <div class="text-muted" style="font-size:0.75rem;" id="previewProdMeta">-</div>
+          <div class="d-flex align-items-center gap-2">
+            <div class="preview-icon-box"><i class="bi bi-box-seam-fill"></i></div>
+            <div>
+              <div class="fw-bold small" id="previewProdName">-</div>
+              <div class="text-muted" style="font-size:0.75rem;" id="previewProdMeta">-</div>
+            </div>
+          </div>
+          <div class="bg-white border rounded-3 px-2 py-1 text-center" style="min-width: 145px;">
+            <svg id="previewBarcodeSvg" style="height: 30px; max-width: 165px;"></svg>
+            <div class="font-monospace fw-bold text-dark" style="font-size:0.65rem;" id="previewBarcodeText">-</div>
           </div>
         </div>
 
         <div class="mb-3 d-none" id="kaynakDepoDiv">
           <label class="form-label small fw-bold text-secondary">Kaynak Depo</label>
-          <select id="kaynakDepoSelect" class="form-select"></select>
+          <select id="kaynakDepoSelect" class="form-select" onchange="updateSelectedProductPreview()"></select>
         </div>
 
         <div class="mb-3" id="hedefDepoDiv">
           <label class="form-label small fw-bold text-secondary">Hedef Depo</label>
-          <select id="hedefDepoSelect" class="form-select"></select>
+          <select id="hedefDepoSelect" class="form-select" onchange="updateSelectedProductPreview()"></select>
         </div>
 
         <div class="mb-3" id="ozelSktDiv">
@@ -807,8 +919,8 @@
         <div class="mb-3">
           <label class="form-label small fw-bold text-secondary" id="miktarLabel">Miktar</label>
           <input type="number" id="miktarInput" class="form-control" min="0" step="any" placeholder="Örn: 25">
-          <div class="form-text text-primary" style="font-size: 0.75rem;">
-            <i class="bi bi-shield-check"></i> 100 Adet veya 20 Kg üstü giriş/çıkış işlemlerinde <b>2 Sorumlu Onayı</b> istenir.
+          <div class="form-text text-primary" style="font-size: 0.74rem;">
+            <i class="bi bi-shield-check"></i> <b>2 Sorumlu Onay Sınırları (Sınırlar Dahil):</b> 100 Adet, 100 Paket, 20 Kg, 50 Litre, 10 Koli, 20 Kutu, 20 Rulo.
           </div>
         </div>
 
@@ -827,7 +939,7 @@
     <div id="tab-onay" class="d-none">
       <div class="panel-card">
         <h5 class="fw-bold mb-1"><i class="bi bi-check2-all text-primary"></i> Çift Sorumlu Onay Bekleyen İşlemler</h5>
-        <p class="text-muted small mb-3">100 Adet veya 20 Kg üstü giriş/çıkış işlemleri <b>2 farklı sorumlunun</b> onayı ile stoklara işlenir.</p>
+        <p class="text-muted small mb-3">Onay sınırında veya üzerindeki (100 Adet, 100 Paket, 20 Kg, 50 Litre, 10 Koli, 20 Kutu, 20 Rulo) giriş/çıkış işlemleri <b>2 farklı sorumlunun</b> onayı ile stoklara işlenir.</p>
         <div id="approvalsContainer">Yükleniyor...</div>
       </div>
     </div>
@@ -906,11 +1018,6 @@
               </div>
             </div>
 
-            <div class="mb-2">
-              <label class="form-label small fw-bold text-secondary">Ürün Fotoğraf URL (Opsiyonel)</label>
-              <input type="url" id="newGorselUrl" class="form-control" placeholder="Boş bırakılırsa otomatik ürün görseli atanır">
-            </div>
-
             <div class="row g-2 mb-3">
               <div class="col-5">
                 <label class="form-label small fw-bold text-secondary">Açılış Stoğu</label>
@@ -982,11 +1089,9 @@
   let currentToken = generateUUID();
   let verifiedTcTemp = '';
   let selectedWarehouseId = 'ALL';
-
-  // Site içi özel onay penceresi geri çağrı fonksiyonu
   let activeConfirmCallback = null;
 
-  const FALLBACK_IMG = 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80';
+  const OFFLINE_QUEUE_KEY = 'anadolu_wms_offline_queue';
 
   const GROUP_DAYS_MAP = {
     'Taze Et & Tavuk': 4,
@@ -1002,13 +1107,134 @@
     'Temizlik & Kağıt Ürünleri': 730
   };
 
-  // Site içi mobil uyumlu onay penceresini açar (Kod sormadan doğrudan Onayla / Vazgeç)
+  // ================= BARKOD YARDIMCILARI (ÜRÜN KODU + DEPO + RAF) =================
+  function sanitizeBarcodeValue(raw) {
+    const trMap = { 'Ç':'C', 'Ğ':'G', 'İ':'I', 'Ö':'O', 'Ş':'S', 'Ü':'U', 'ç':'c', 'ğ':'g', 'ı':'i', 'ö':'o', 'ş':'s', 'ü':'u' };
+    return String(raw || '')
+      .replace(/[ÇĞİÖŞÜçğıöşü]/g, ch => trMap[ch] || ch)
+      .replace(/[^A-Za-z0-9\-]/g, '')
+      .toUpperCase();
+  }
+
+  function buildLocationBarcodeValue(urunKodu, depoId, rafKodu) {
+    const cleanUrun = sanitizeBarcodeValue(urunKodu || 'URUN');
+    const cleanDepo = sanitizeBarcodeValue(depoId || 'GENEL');
+    const cleanRaf = sanitizeBarcodeValue(rafKodu || '');
+    return cleanRaf && cleanRaf !== '-'
+      ? `${cleanUrun}-${cleanDepo}-${cleanRaf}`
+      : `${cleanUrun}-${cleanDepo}`;
+  }
+
+  function renderAllBarcodesInDOM() {
+    if (typeof JsBarcode === 'undefined') return;
+    document.querySelectorAll('svg.wms-barcode-svg').forEach(svg => {
+      const val = svg.getAttribute('data-barcode');
+      if (!val) return;
+      try {
+        JsBarcode(svg, val, {
+          format: 'CODE128',
+          lineColor: '#0f172a',
+          width: 1.15,
+          height: 22,
+          displayValue: false,
+          margin: 1
+        });
+      } catch (e) {}
+    });
+  }
+
+  function openBarcodeZoom(barcodeVal, urunAdi, konumBilgisi) {
+    document.getElementById('zoomBarcodeProdName').innerText = urunAdi;
+    document.getElementById('zoomBarcodeLocation').innerText = konumBilgisi;
+    document.getElementById('zoomBarcodeValue').innerText = barcodeVal;
+    document.getElementById('barcodeZoomOverlay').classList.remove('d-none');
+
+    if (typeof JsBarcode !== 'undefined') {
+      try {
+        JsBarcode('#zoomBarcodeSvg', barcodeVal, {
+          format: 'CODE128',
+          lineColor: '#0b132b',
+          width: 2.2,
+          height: 80,
+          displayValue: false,
+          margin: 6
+        });
+      } catch (e) {}
+    }
+  }
+
+  function closeBarcodeZoom() {
+    document.getElementById('barcodeZoomOverlay').classList.add('d-none');
+  }
+
+  // ================= İNTERNET KESİNTİSİ & ÇEVRİMDIŞI KUYRUK YÖNETİMİ =================
+  function showOfflineWarning() {
+    document.getElementById('offlineWarningOverlay').classList.remove('d-none');
+    updateOfflineBadgeUI();
+  }
+
+  function closeOfflineWarning() {
+    document.getElementById('offlineWarningOverlay').classList.add('d-none');
+  }
+
+  function getOfflineQueue() {
+    try {
+      return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveOfflineQueue(q) {
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
+    updateOfflineBadgeUI();
+  }
+
+  function updateOfflineBadgeUI() {
+    const q = getOfflineQueue();
+    const badge = document.getElementById('offlineBadgeHeader');
+    const countSpan = document.getElementById('offlineQueueCountBadge');
+    if (!badge) return;
+    countSpan.innerText = q.length;
+    if (!navigator.onLine || q.length > 0) {
+      badge.classList.remove('d-none');
+    } else {
+      badge.classList.add('d-none');
+    }
+  }
+
+  function syncPendingOfflineQueue() {
+    const queue = getOfflineQueue();
+    if (queue.length === 0) return;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success) {
+          saveOfflineQueue([]);
+          if (currentUser) {
+            showAlert(`İnternet bağlantısı sağlandı! Bekleyen ${res.syncedCount} çevrimdışı stok işlemi otomatik olarak kaydedildi.`, 'success');
+            loadAllData();
+          }
+        }
+      })
+      .syncOfflineTransactions(queue);
+  }
+
+  window.addEventListener('offline', () => {
+    showOfflineWarning();
+  });
+
+  window.addEventListener('online', () => {
+    closeOfflineWarning();
+    updateOfflineBadgeUI();
+    syncPendingOfflineQueue();
+  });
+
+  // ================= SİTE İÇİ ONAY PENCERESİ =================
   function openCustomConfirm(baslik, detaylar, onSuccessCallback) {
     activeConfirmCallback = onSuccessCallback;
-
     document.getElementById('confirmModalTitle').innerText = baslik;
     document.getElementById('confirmModalDetails').innerText = detaylar;
-
     document.getElementById('customConfirmOverlay').classList.remove('d-none');
     setTimeout(() => document.getElementById('btnConfirmYes').focus(), 80);
   }
@@ -1031,62 +1257,6 @@
 
   function generateUUID() {
     return 'TX-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6);
-  }
-
-  function getProductImageUrl(urunAdi, customUrl) {
-    if (customUrl && String(customUrl).trim().startsWith('http')) {
-      return String(customUrl).trim();
-    }
-    const name = String(urunAdi || '').toLowerCase();
-    if (name.includes('süt') || name.includes('kefir') || name.includes('krema') || name.includes('kaymak')) {
-      return 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('yoğurt') || name.includes('ayran')) {
-      return 'https://images.unsplash.com/photo-1571212515416-fef01fc43637?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('peynir') || name.includes('kaşar') || name.includes('labne') || name.includes('lor')) {
-      return 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('yumurta')) {
-      return 'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('tereyağ') || name.includes('zeytinyağ') || name.includes('ayçiçek') || name.includes('mısır özü') || name.includes('margarin')) {
-      return 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('çay') || name.includes('ıhlamur')) {
-      return 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('kahve') || name.includes('salep') || name.includes('sıcak çikolata')) {
-      return 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('makarna') || name.includes('pirinç') || name.includes('bulgur') || name.includes('mercimek') || name.includes('nohut') || name.includes('fasulye') || name.includes('şehriye') || name.includes('un') || name.includes('şeker') || name.includes('tuz')) {
-      return 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('ekmek') || name.includes('yufka') || name.includes('lavaş') || name.includes('maya') || name.includes('gevreği') || name.includes('yulaf')) {
-      return 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('bisküvi') || name.includes('çikolata') || name.includes('gofret') || name.includes('cips') || name.includes('kraker') || name.includes('kek') || name.includes('kuruyemiş') || name.includes('fındık') || name.includes('çekirdeği') || name.includes('helva')) {
-      return 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('tuvalet kağıdı') || name.includes('kağıt havlu') || name.includes('peçete') || name.includes('ıslak havlu')) {
-      return 'https://images.unsplash.com/photo-1584556812952-905ffd0c611a?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('bulaşık') || name.includes('deterjan') || name.includes('sabun') || name.includes('şampuan') || name.includes('temizleyici') || name.includes('çamaşır') || name.includes('yumuşatıcı') || name.includes('çözücü') || name.includes('çöp') || name.includes('diş')) {
-      return 'https://images.unsplash.com/photo-1585421514738-01798e348b17?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('su') || name.includes('kola') || name.includes('gazoz') || name.includes('meyve') || name.includes('nektar') || name.includes('şalgam') || name.includes('limonata') || name.includes('enerji') || name.includes('boza')) {
-      return 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('domates') || name.includes('salatalık') || name.includes('biber') || name.includes('soğan') || name.includes('patates') || name.includes('havuç') || name.includes('marul') || name.includes('limon') || name.includes('elma') || name.includes('muz') || name.includes('portakal')) {
-      return 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('dana') || name.includes('piliç') || name.includes('sucuk') || name.includes('salam') || name.includes('sosis') || name.includes('pastırma') || name.includes('ton balığı')) {
-      return 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=600&q=80';
-    }
-    if (name.includes('zeytin') || name.includes('bal') || name.includes('reçel') || name.includes('salça') || name.includes('konserve') || name.includes('ketçap') || name.includes('mayonez') || name.includes('sirke') || name.includes('tahin') || name.includes('pekmez')) {
-      return 'https://images.unsplash.com/photo-1534483509719-3feaee7c30da?auto=format&fit=crop&w=600&q=80';
-    }
-    return FALLBACK_IMG;
   }
 
   function hideAlert() { document.getElementById('alertBox').classList.add('d-none'); }
@@ -1119,6 +1289,10 @@
   }
 
   function handleVerifyTc() {
+    if (!navigator.onLine) {
+      showOfflineWarning();
+      return;
+    }
     const tc = document.getElementById('tcInput').value;
     const btn = document.getElementById('btnVerifyTc');
     btn.disabled = true;
@@ -1140,6 +1314,10 @@
   }
 
   function handleResetPassword() {
+    if (!navigator.onLine) {
+      showOfflineWarning();
+      return;
+    }
     const p1 = document.getElementById('newForgotPass').value;
     const p2 = document.getElementById('newForgotPassConfirm').value;
     if (p1 !== p2) {
@@ -1170,6 +1348,10 @@
   }
 
   function handleLogin() {
+    if (!navigator.onLine) {
+      showOfflineWarning();
+      return;
+    }
     const uId = document.getElementById('userIdInput').value;
     const p = document.getElementById('passwordInput').value;
     const btn = document.getElementById('btnLogin');
@@ -1204,6 +1386,8 @@
       document.getElementById('kpiPendingCard').style.opacity = isSorumlu ? '1' : '0.45';
       document.getElementById('kpiNotifCard').style.opacity = isSorumlu ? '1' : '0.45';
 
+      updateOfflineBadgeUI();
+      syncPendingOfflineQueue();
       loadAllData();
     }).loginUser(uId, p);
   }
@@ -1224,6 +1408,10 @@
   }
 
   function loadAllData() {
+    if (!navigator.onLine) {
+      showOfflineWarning();
+      return;
+    }
     google.script.run.withSuccessHandler(data => {
       appData = data;
       if (data.serverTimeTR) {
@@ -1336,12 +1524,33 @@
     const pId = document.getElementById('productSelect').value;
     const prod = appData.products.find(p => p.ProductID === pId);
     if (!prod) return;
+
+    const tur = document.getElementById('islemTuru').value;
+    const activeDepoId = (tur === 'CIKIS' || tur === 'TRANSFER')
+      ? document.getElementById('kaynakDepoSelect').value
+      : document.getElementById('hedefDepoSelect').value;
+    const wh = appData.warehouses.find(w => w.WarehouseID === activeDepoId) || {};
+
     const rafOmru = prod.StokSuresiGun || 30;
     const grup = prod.UrunGrubu || 'Genel';
-    document.getElementById('previewProdImg').src = getProductImageUrl(prod.UrunAdi, prod.GorselURL);
     document.getElementById('previewProdName').innerText = `${prod.UrunKodu} - ${prod.UrunAdi}`;
-    document.getElementById('previewProdMeta').innerText = `Grup: ${grup} • Birim: ${prod.OlcuBirimi} • Stok Süresi: ${rafOmru} Gün`;
+    document.getElementById('previewProdMeta').innerText = `Grup: ${grup} • Konum: ${activeDepoId} (${wh.RafKodu || '-'}) • Stok Süresi: ${rafOmru} Gün`;
     document.getElementById('autoSktHint').innerText = `Boş bırakılırsa "${grup}" grubu için +${rafOmru} gün otomatik eklenir.`;
+
+    const bcVal = buildLocationBarcodeValue(prod.UrunKodu, activeDepoId, wh.RafKodu);
+    document.getElementById('previewBarcodeText').innerText = bcVal;
+    if (typeof JsBarcode !== 'undefined') {
+      try {
+        JsBarcode('#previewBarcodeSvg', bcVal, {
+          format: 'CODE128',
+          lineColor: '#0f172a',
+          width: 1.25,
+          height: 28,
+          displayValue: false,
+          margin: 1
+        });
+      } catch (e) {}
+    }
   }
 
   function renderStocksByWarehouse(list) {
@@ -1365,37 +1574,46 @@
       const expInWh = itemsInWh.filter(i => i.suresiYaklasanMi).length;
 
       const cardsHtml = itemsInWh.map(item => {
-        const imgUrl = getProductImageUrl(item.urunAdi, item.gorselUrl);
         const ratio = item.kritikEsik > 0 ? Math.min(100, Math.round((item.mevcutMiktar / (item.kritikEsik * 2)) * 100)) : 100;
         const barColor = item.kritikMi ? 'bg-danger' : 'bg-success';
+
+        // ÜRÜN KODU + DEPO + RAF KONUM BARKODU
+        const barcodeVal = buildLocationBarcodeValue(item.urunKodu, item.warehouseId, item.rafKodu);
+        const safeProdTitle = String(item.urunAdi || '').replace(/'/g, "\\'");
+        const locTitle = `${item.warehouseId} (${item.depoAdi}) • Raf: ${item.rafKodu}`;
 
         let sktBadgeHtml = '';
         if (item.sonKullanmaTarihi && item.sonKullanmaTarihi !== '-') {
           if (item.kalanGun !== null && item.kalanGun < 0) {
-            sktBadgeHtml = `<span class="skt-pill-overlay skt-expired"><i class="bi bi-x-octagon-fill"></i> Süresi Doldu (${item.sonKullanmaTarihi})</span>`;
+            sktBadgeHtml = `<span class="skt-pill-inline skt-expired"><i class="bi bi-x-octagon-fill"></i> Süresi Doldu (${item.sonKullanmaTarihi})</span>`;
           } else if (item.kalanGun !== null && item.kalanGun <= 3) {
-            sktBadgeHtml = `<span class="skt-pill-overlay skt-warn"><i class="bi bi-alarm-fill"></i> ${item.kalanGun === 0 ? 'Son Gün!' : item.kalanGun + ' Gün Kaldı'} (${item.sonKullanmaTarihi})</span>`;
+            sktBadgeHtml = `<span class="skt-pill-inline skt-warn"><i class="bi bi-alarm-fill"></i> ${item.kalanGun === 0 ? 'Son Gün!' : item.kalanGun + ' Gün Kaldı'} (${item.sonKullanmaTarihi})</span>`;
           } else {
-            sktBadgeHtml = `<span class="skt-pill-overlay skt-safe"><i class="bi bi-calendar-check"></i> SKT: ${item.sonKullanmaTarihi} (${item.kalanGun}g)</span>`;
+            sktBadgeHtml = `<span class="skt-pill-inline skt-safe"><i class="bi bi-calendar-check"></i> SKT: ${item.sonKullanmaTarihi} (${item.kalanGun}g)</span>`;
           }
         }
 
         return `
           <div class="stock-item-card ${item.suresiYaklasanMi ? 'expiring-border' : ''}">
-            <div class="product-img-wrap">
-              <img src="${imgUrl}" alt="${item.urunAdi}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';">
-              <span class="prod-code-badge">${item.urunKodu}</span>
+            <div class="card-top-bar">
+              <div class="code-and-barcode-group">
+                <span class="prod-code-badge">${item.urunKodu}</span>
+                <div class="inline-barcode-pill" onclick="openBarcodeZoom('${barcodeVal}', '${safeProdTitle}', '${locTitle}')" title="Depo/Raf Barkodunu Büyüt (${barcodeVal})">
+                  <svg class="wms-barcode-svg" data-barcode="${barcodeVal}"></svg>
+                  <span class="inline-barcode-text">${barcodeVal}</span>
+                </div>
+              </div>
               <span class="prod-status-badge ${item.kritikMi ? 'status-crit' : 'status-ok'}">
-                ${item.kritikMi ? 'Kritik Stok' : 'Normal'}
+                ${item.kritikMi ? 'Kritik' : 'Normal'}
               </span>
-              ${sktBadgeHtml}
             </div>
             <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
               <div>
                 <span class="group-tag">${item.urunGrubu} • ${item.stokSuresiGun}g</span>
                 <h6 class="fw-bold mb-1">${item.urunAdi}</h6>
+                ${sktBadgeHtml}
                 <div class="text-muted small mb-2">
-                  <i class="bi bi-grid-1x2-fill text-primary"></i> Raf Kodu: <b>${item.rafKodu}</b>
+                  <i class="bi bi-geo-alt-fill text-primary"></i> Depo: <b>${item.warehouseId}</b> • Raf: <b>${item.rafKodu}</b>
                 </div>
               </div>
 
@@ -1436,16 +1654,23 @@
     });
 
     container.innerHTML = sectionsHtml || '<div class="panel-card text-center text-muted py-4">Eşleşen stok kaydı bulunamadı.</div>';
+    renderAllBarcodesInDOM();
   }
 
   function filterStocks() {
-    const q = document.getElementById('searchInput').value.toLowerCase();
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
     const grp = document.getElementById('stockGroupFilter').value;
     const onlyCrit = document.getElementById('onlyCriticalCheck').checked;
     const onlyExp = document.getElementById('onlyExpiringCheck').checked;
 
     const filtered = appData.stockList.filter(s => {
-      const matchesText = s.urunKodu.toLowerCase().includes(q) || s.urunAdi.toLowerCase().includes(q) || s.depoAdi.toLowerCase().includes(q);
+      const bcVal = buildLocationBarcodeValue(s.urunKodu, s.warehouseId, s.rafKodu).toLowerCase();
+      const matchesText =
+        s.urunKodu.toLowerCase().includes(q) ||
+        s.urunAdi.toLowerCase().includes(q) ||
+        s.depoAdi.toLowerCase().includes(q) ||
+        String(s.rafKodu || '').toLowerCase().includes(q) ||
+        bcVal.includes(q);
       const matchesDepo = (selectedWarehouseId === 'ALL') ? true : (s.warehouseId === selectedWarehouseId);
       const matchesGroup = grp ? (s.urunGrubu === grp) : true;
       const matchesCrit = onlyCrit ? s.kritikMi : true;
@@ -1456,7 +1681,7 @@
   }
 
   function renderAllProductsCatalog() {
-    const q = (document.getElementById('catalogSearchInput').value || '').toLowerCase();
+    const q = (document.getElementById('catalogSearchInput').value || '').toLowerCase().trim();
     const grpFilter = document.getElementById('catalogGroupFilter').value;
     const stockFilter = document.getElementById('catalogStockFilter').value;
 
@@ -1464,13 +1689,26 @@
       const depoKayitlari = appData.stockList.filter(s => s.productId === p.ProductID);
       const toplamStok = depoKayitlari.reduce((acc, s) => acc + Number(s.mevcutMiktar || 0), 0);
       const depoOzeti = depoKayitlari.length
-        ? depoKayitlari.map(d => `${d.depoAdi}: ${d.mevcutMiktar}`).join(' | ')
+        ? depoKayitlari.map(d => `${d.warehouseId} (${d.rafKodu}): ${d.mevcutMiktar}`).join(' | ')
         : 'Depolarda stok kaydı yok';
-      return { ...p, toplamStok, depoOzeti };
+
+      const primaryLoc = depoKayitlari.find(d => Number(d.mevcutMiktar) > 0) || depoKayitlari[0];
+      const catalogBarcode = primaryLoc
+        ? buildLocationBarcodeValue(p.UrunKodu, primaryLoc.warehouseId, primaryLoc.rafKodu)
+        : buildLocationBarcodeValue(p.UrunKodu, 'GENEL', '');
+      const locZoomLabel = depoKayitlari.length
+        ? depoKayitlari.map(d => `${d.warehouseId} (${d.depoAdi}) - Raf: ${d.rafKodu}`).join(' | ')
+        : 'Henüz depo ataması yapılmadı';
+
+      return { ...p, toplamStok, depoOzeti, catalogBarcode, locZoomLabel };
     });
 
     const filtered = enriched.filter(p => {
-      const matchText = String(p.UrunKodu).toLowerCase().includes(q) || String(p.UrunAdi).toLowerCase().includes(q);
+      const matchText =
+        String(p.UrunKodu).toLowerCase().includes(q) ||
+        String(p.UrunAdi).toLowerCase().includes(q) ||
+        p.catalogBarcode.toLowerCase().includes(q) ||
+        p.depoOzeti.toLowerCase().includes(q);
       const matchGroup = grpFilter ? String(p.UrunGrubu) === grpFilter : true;
       const matchStock = stockFilter === 'IN_STOCK' ? p.toplamStok > 0 : (stockFilter === 'ZERO_STOCK' ? p.toplamStok === 0 : true);
       return matchText && matchGroup && matchStock;
@@ -1485,23 +1723,29 @@
     }
 
     grid.innerHTML = filtered.map(p => {
-      const imgUrl = getProductImageUrl(p.UrunAdi, p.GorselURL);
       const rafOmru = p.StokSuresiGun || 30;
       const grup = p.UrunGrubu || 'Genel';
       const isCritTotal = p.toplamStok < Number(p.KritikStokEsigi || 0);
+      const safeTitle = String(p.UrunAdi || '').replace(/'/g, "\\'");
+      const safeLocLabel = String(p.locZoomLabel || '').replace(/'/g, "\\'");
 
       return `
         <div class="stock-item-card">
-          <div class="product-img-wrap">
-            <img src="${imgUrl}" alt="${p.UrunAdi}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';">
-            <span class="prod-code-badge">${p.UrunKodu}</span>
+          <div class="card-top-bar">
+            <div class="code-and-barcode-group">
+              <span class="prod-code-badge">${p.UrunKodu}</span>
+              <div class="inline-barcode-pill" onclick="openBarcodeZoom('${p.catalogBarcode}', '${safeTitle}', '${safeLocLabel}')" title="Konum Barkodunu Büyüt (${p.catalogBarcode})">
+                <svg class="wms-barcode-svg" data-barcode="${p.catalogBarcode}"></svg>
+                <span class="inline-barcode-text">${p.catalogBarcode}</span>
+              </div>
+            </div>
             <span class="prod-status-badge status-unit">${p.OlcuBirimi}</span>
-            <span class="skt-pill-overlay skt-safe"><i class="bi bi-hourglass-split"></i> Stok Süresi: ${rafOmru} Gün</span>
           </div>
           <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
             <div>
               <span class="group-tag">${grup}</span>
               <h6 class="fw-bold mb-1">${p.UrunAdi}</h6>
+              <span class="skt-pill-inline skt-safe"><i class="bi bi-hourglass-split"></i> Stok Süresi: ${rafOmru} Gün</span>
               <div class="text-muted mb-2" style="font-size:0.75rem;">
                 <i class="bi bi-buildings text-primary"></i> ${p.depoOzeti}
               </div>
@@ -1516,6 +1760,8 @@
         </div>
       `;
     }).join('');
+
+    renderAllBarcodesInDOM();
   }
 
   function renderApprovals(list) {
@@ -1564,6 +1810,10 @@
   }
 
   function handleApprovalDecision(approvalId, karar) {
+    if (!navigator.onLine) {
+      showOfflineWarning();
+      return;
+    }
     const kararYazi = karar === 'ONAYLA' ? 'ONAYLAMAK' : 'REDDETMEK';
     const ozet = `• Onay Kayıt No: ${approvalId}\n• Verilecek Karar: ${kararYazi}`;
 
@@ -1600,15 +1850,22 @@
       if (isExp) { icon = 'bi-alarm-fill text-warning'; borderColor = '#f59e0b'; }
 
       const borderStyle = !n.okunduMu ? `border-start: 4px solid ${borderColor}; background: #f8fafc;` : 'background: #ffffff;';
+      const prodCodeHtml = n.urunKodu
+        ? `<span class="badge bg-dark me-1" style="font-size:0.71rem;">${n.urunKodu}</span>`
+        : '';
+
       return `
         <div class="border rounded-4 p-3 mb-2" style="${borderStyle}">
-          <div class="d-flex justify-content-between align-items-start mb-1">
-            <span class="fw-bold small"><i class="bi ${icon} me-1"></i> ${n.baslik}</span>
-            <small class="text-muted" style="font-size:0.72rem;">${n.tarih}</small>
+          <div class="d-flex justify-content-between align-items-start mb-1 gap-2">
+            <span class="fw-bold small"><i class="bi ${icon} me-1"></i> ${prodCodeHtml}${n.baslik}</span>
+            <small class="text-muted text-nowrap" style="font-size:0.72rem;">${n.tarih}</small>
           </div>
           <p class="mb-1 text-secondary" style="font-size:0.84rem;">${n.mesaj}</p>
-          <div class="d-flex justify-content-between align-items-center mt-1">
-            <span class="badge bg-light text-dark border" style="font-size:0.7rem;">Kaynak: ${n.olusturan}</span>
+          <div class="d-flex justify-content-between align-items-center mt-1 flex-wrap gap-1">
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+              <span class="badge bg-light text-dark border" style="font-size:0.7rem;">Kaynak: ${n.olusturan}</span>
+              ${n.urunKodu ? `<span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle" style="font-size:0.7rem;">Ürün Kodu: ${n.urunKodu}</span>` : ''}
+            </div>
             ${!n.okunduMu ? '<span class="badge bg-primary" style="font-size:0.68rem;">Yeni</span>' : '<span class="text-muted" style="font-size:0.7rem;">Okundu</span>'}
           </div>
         </div>
@@ -1617,6 +1874,10 @@
   }
 
   function handleMarkAllRead() {
+    if (!navigator.onLine) {
+      showOfflineWarning();
+      return;
+    }
     openCustomConfirm(
       'BİLDİRİM GÜNCELLEME ONAYI',
       'Bildirim kutusundaki tüm uyarılar okundu olarak işaretlenecektir.',
@@ -1642,18 +1903,14 @@
       const totalStok = appData.stockList
         .filter(s => s.productId === p.ProductID)
         .reduce((sum, s) => sum + Number(s.mevcutMiktar), 0);
-      const imgUrl = getProductImageUrl(p.UrunAdi, p.GorselURL);
 
       return `
-        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-          <div class="d-flex align-items-center gap-2">
-            <img src="${imgUrl}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';" style="width:44px; height:44px; border-radius:8px; object-fit:cover; border:1px solid #e2e8f0;">
-            <div>
-              <span class="badge bg-secondary">${p.UrunKodu}</span>
-              <strong class="ms-1 small">${p.UrunAdi}</strong>
-              <div class="text-muted" style="font-size:0.74rem;">
-                Stok: <b class="${totalStok > 0 ? 'text-danger' : 'text-success'}">${totalStok} ${p.OlcuBirimi}</b> • ${p.UrunGrubu || 'Genel'} (<b>${p.StokSuresiGun || 30} Gün</b>)
-              </div>
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2.5">
+          <div>
+            <span class="badge bg-secondary">${p.UrunKodu}</span>
+            <strong class="ms-1 small">${p.UrunAdi}</strong>
+            <div class="text-muted mt-0.5" style="font-size:0.74rem;">
+              Stok: <b class="${totalStok > 0 ? 'text-danger' : 'text-success'}">${totalStok} ${p.OlcuBirimi}</b> • ${p.UrunGrubu || 'Genel'} (<b>${p.StokSuresiGun || 30} Gün</b>)
             </div>
           </div>
           <button class="btn btn-sm btn-outline-danger rounded-3" onclick="handleDeleteProduct('${p.ProductID}', '${p.UrunKodu} - ${p.UrunAdi}', ${totalStok}, '${p.OlcuBirimi}')">
@@ -1665,6 +1922,10 @@
   }
 
   function handleAddProduct() {
+    if (!navigator.onLine) {
+      showOfflineWarning();
+      return;
+    }
     const kod = document.getElementById('newUrunKodu').value;
     const ad = document.getElementById('newUrunAdi').value;
     const grup = document.getElementById('newUrunGrubu').value;
@@ -1684,7 +1945,6 @@
         urunGrubu: grup,
         olcuBirimi: birim,
         stokSuresiGun: document.getElementById('newStokSuresiGun').value,
-        gorselUrl: document.getElementById('newGorselUrl').value,
         kritikEsik: document.getElementById('newKritikEsik').value,
         baslangicMiktar: acilis,
         baslangicDepoId: document.getElementById('newBaslangicDepo').value,
@@ -1703,7 +1963,6 @@
         showAlert(res.message, 'success');
         document.getElementById('newUrunKodu').value = '';
         document.getElementById('newUrunAdi').value = '';
-        document.getElementById('newGorselUrl').value = '';
         document.getElementById('newBaslangicMiktar').value = '0';
         loadAllData();
       }).addNewProduct(payload);
@@ -1711,6 +1970,10 @@
   }
 
   function handleDeleteProduct(productId, label, totalStok, birim) {
+    if (!navigator.onLine) {
+      showOfflineWarning();
+      return;
+    }
     if (totalStok > 0) {
       showAlert(`⚠️ UYARI: "${label}" ürününün depolarda hâlâ ${totalStok} ${birim} mevcut stoğu bulunmaktadır! Mevcut stoğu olan ürün silinemez.`, 'warning');
       return;
@@ -1762,6 +2025,7 @@
     if (tabName === 'islem') {
       currentToken = generateUUID();
       closeApprovalScreen();
+      updateSelectedProductPreview();
     }
   }
 
@@ -1776,6 +2040,7 @@
     document.getElementById('hedefDepoDiv').classList.toggle('d-none', tur === 'CIKIS');
     document.getElementById('ozelSktDiv').classList.toggle('d-none', tur === 'CIKIS' || tur === 'TRANSFER');
     document.getElementById('miktarLabel').innerText = (tur === 'SAYIM_DUZELTME') ? 'Yeni Fiziksel Sayım Miktarı' : 'İşlem Miktarı';
+    updateSelectedProductPreview();
   }
 
   function submitTransaction() {
@@ -1804,10 +2069,6 @@
     }
 
     openCustomConfirm('STOK HAREKETİ ONAYI', ozet, () => {
-      const btn = document.getElementById('btnSubmitTx');
-      btn.disabled = true;
-      btn.innerText = 'İşleniyor...';
-
       const payload = {
         islemTuru: turVal,
         productId: prodSel.value,
@@ -1822,29 +2083,63 @@
         islemToken: currentToken
       };
 
-      google.script.run.withSuccessHandler(res => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-check2-circle"></i> İşlemi Kaydet';
-        if (!res.success) {
-          showAlert(res.message, 'danger');
-          return;
-        }
+      if (!navigator.onLine) {
+        const q = getOfflineQueue();
+        payload.offlineTimestamp = new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' });
+        q.push(payload);
+        saveOfflineQueue(q);
 
         document.getElementById('miktarInput').value = '';
         document.getElementById('aciklamaInput').value = '';
         document.getElementById('ozelSktInput').value = '';
         currentToken = generateUUID();
 
-        if (res.requiresApproval) {
-          document.getElementById('txFormCard').classList.add('d-none');
-          document.getElementById('approvalNoticeScreen').classList.remove('d-none');
-          document.getElementById('approvalNoticeMsg').innerText = res.message;
-        } else {
-          showAlert(res.message, 'success');
-        }
+        showOfflineWarning();
+        showAlert(`Çevrimdışı Kuyruğa Alındı (${q.length}. işlem): İnternet bağlantınız geldiğinde otomatik kaydedilecek.`, 'warning');
+        return;
+      }
 
-        loadAllData();
-      }).processStockTransaction(payload);
+      const btn = document.getElementById('btnSubmitTx');
+      btn.disabled = true;
+      btn.innerText = 'İşleniyor...';
+
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-check2-circle"></i> İşlemi Kaydet';
+          if (!res.success) {
+            showAlert(res.message, 'danger');
+            return;
+          }
+
+          document.getElementById('miktarInput').value = '';
+          document.getElementById('aciklamaInput').value = '';
+          document.getElementById('ozelSktInput').value = '';
+          currentToken = generateUUID();
+
+          if (res.requiresApproval) {
+            document.getElementById('txFormCard').classList.add('d-none');
+            document.getElementById('approvalNoticeScreen').classList.remove('d-none');
+            document.getElementById('approvalNoticeMsg').innerText = res.message;
+          } else {
+            showAlert(res.message, 'success');
+          }
+
+          loadAllData();
+        })
+        .withFailureHandler(() => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-check2-circle"></i> İşlemi Kaydet';
+
+          const q = getOfflineQueue();
+          payload.offlineTimestamp = new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' });
+          q.push(payload);
+          saveOfflineQueue(q);
+          currentToken = generateUUID();
+
+          showOfflineWarning();
+        })
+        .processStockTransaction(payload);
     });
   }
 </script>
