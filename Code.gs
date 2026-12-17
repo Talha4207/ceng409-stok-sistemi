@@ -112,7 +112,33 @@ function ensureSystemSheets() {
     approvalSheet.getRange(1, 1, 1, 16).setFontWeight('bold').setBackground('#1e293b').setFontColor('#ffffff');
   }
 
-  return { notifSheet, approvalSheet };
+  // AKTİF OTURUMLAR SAYFASI (EŞZAMANLI GİRİŞ ENGELİ İÇİN)
+  let sessionSheet = ss.getSheetByName('ActiveSessions');
+  if (!sessionSheet) {
+    sessionSheet = ss.insertSheet('ActiveSessions');
+    sessionSheet.appendRow(['UserID', 'AdSoyad', 'GirisZamani', 'SessionToken']);
+    sessionSheet.getRange(1, 1, 1, 4).setFontWeight('bold').setBackground('#0f172a').setFontColor('#ffffff');
+  }
+
+  // YARDIM DEPOSU OTOMATİK KONTROL & EKLEME
+  const whSheet = ss.getSheetByName('Warehouses');
+  if (whSheet) {
+    const whData = whSheet.getDataRange().getValues();
+    const hasYardimDepo = whData.slice(1).some(r =>
+      String(r[0]).trim().toUpperCase() === 'DEP-YARDIM' ||
+      String(r[1]).trim().toLowerCase().includes('yardım deposu')
+    );
+    if (!hasYardimDepo) {
+      whSheet.appendRow([
+        'DEP-YARDIM',
+        'Yardım Deposu',
+        'YRD-01',
+        'Son kullanma tarihine 1 gün kalan ürünlerin sosyal yardım / ihtiyaç sahipleri için ayrıldığı özel depo.'
+      ]);
+    }
+  }
+
+  return { notifSheet, approvalSheet, sessionSheet };
 }
 
 function getSheetData(sheetName) {
@@ -129,7 +155,7 @@ function getSheetData(sheetName) {
   return { sheet, headers, rows };
 }
 
-// STOK SÜRESİNE 3 GÜN VEYA DAHA AZ KALAN ÜRÜNLER İÇİN OTOMATİK BİLDİRİM ÜRETİCİ
+// STOK SÜRESİNE 3 GÜN VEYA DAHA AZ KALANLAR + 1 GÜN KALA YARDIM DEPOSU BİLDİRİMİ
 function checkAndNotifyExpiringStocks() {
   const products = getSheetData('Products').rows;
   const stocks = getSheetData('Stock').rows;
@@ -152,6 +178,40 @@ function checkAndNotifyExpiringStocks() {
     const diffMs = sktDate.getTime() - todayDate.getTime();
     const kalanGun = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
+    const prod = products.find(p => p.ProductID === s.ProductID) || {};
+    const urunEtiket = formatProductLabelWithCode(prod, s.ProductID);
+    const grupAdi = prod.UrunGrubu || 'Genel';
+    const rafOmru = resolveProductShelfLife(prod);
+    const birim = prod.OlcuBirimi || 'Adet';
+    const sktFormatted = Utilities.formatDate(sktDate, TIMEZONE, 'dd.MM.yyyy');
+
+    // 1. SKT'SİNE 1 GÜN KALAN ÜRÜNLER -> YARDIM DEPOSU BİLDİRİMİ (TÜM ÇALIŞANLARA GİDER)
+    if (kalanGun === 1 && String(s.WarehouseID).trim().toUpperCase() !== 'DEP-YARDIM') {
+      const alreadyYardimNotifiedToday = existingNotifs.some(n => {
+        const nDateStr = (n.TarihSaat instanceof Date)
+          ? Utilities.formatDate(n.TarihSaat, TIMEZONE, 'yyyy-MM-dd')
+          : String(n.TarihSaat || '').substring(0, 10);
+        return n.BildirimTuru === 'YARDIM_DEPOSU_UYARI' &&
+               String(n.ProductID) === String(s.ProductID) &&
+               String(n.WarehouseID) === String(s.WarehouseID) &&
+               nDateStr === todayStr;
+      });
+
+      if (!alreadyYardimNotifiedToday) {
+        createNotification(
+          notifSheet,
+          'YARDIM_DEPOSU_UYARI',
+          `YARDIM DEPOSUNA GÖNDERİM (1 Gün Kaldı): ${urunEtiket}`,
+          `[${grupAdi}] ${s.WarehouseID} deposundaki ${urunEtiket} (${qty} ${birim}) ürününün son kullanma tarihine 1 GÜN KALDI (${sktFormatted}). Lütfen bu ürünü vakit kaybetmeden "Yardım Deposu (DEP-YARDIM)"na transfer edin!`,
+          s.ProductID,
+          s.WarehouseID,
+          'Sistem (Yardım Deposu Uyarısı)'
+        );
+        createdCount++;
+      }
+    }
+
+    // 2. GENEL SKT UYARISI (3 GÜN VEYA DAHA AZ) -> SORUMLULARA GİDER
     if (kalanGun <= 3) {
       const alreadyNotifiedToday = existingNotifs.some(n => {
         const nDateStr = (n.TarihSaat instanceof Date)
@@ -164,13 +224,6 @@ function checkAndNotifyExpiringStocks() {
       });
 
       if (!alreadyNotifiedToday) {
-        const prod = products.find(p => p.ProductID === s.ProductID) || {};
-        const urunEtiket = formatProductLabelWithCode(prod, s.ProductID);
-        const grupAdi = prod.UrunGrubu || 'Genel';
-        const rafOmru = resolveProductShelfLife(prod);
-        const birim = prod.OlcuBirimi || 'Adet';
-        const sktFormatted = Utilities.formatDate(sktDate, TIMEZONE, 'dd.MM.yyyy');
-
         let baslik = '';
         let mesaj = '';
         if (kalanGun < 0) {
@@ -201,37 +254,94 @@ function checkAndNotifyExpiringStocks() {
   return createdCount;
 }
 
-// 1. USER ID İLE GİRİŞ
+// 1. USER ID İLE GİRİŞ (AYNI ANDA TEK OTURUM KONTROLÜ)
 function loginUser(userIdInput, password) {
-  const users = getSheetData('Users').rows;
-  const cleanId = String(userIdInput || '').trim();
-  const cleanPass = String(password || '').trim();
-
-  if (!cleanId || !cleanPass) {
-    return { success: false, message: 'Lütfen User ID ve şifrenizi girin!' };
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    return { success: false, message: 'Sistem şu an yoğun, lütfen tekrar deneyin.' };
   }
 
-  const user = users.find(u =>
-    String(u.UserID).trim() === cleanId &&
-    String(u.Sifre).trim() === cleanPass
-  );
+  try {
+    const users = getSheetData('Users').rows;
+    const cleanId = String(userIdInput || '').trim();
+    const cleanPass = String(password || '').trim();
 
-  if (!user) {
-    return { success: false, message: 'User ID veya şifre hatalı!' };
-  }
-  if (user.AktifMi !== true && String(user.AktifMi).toUpperCase() !== 'TRUE') {
-    return { success: false, message: 'Bu kullanıcı hesabı pasif durumdadır.' };
-  }
-
-  return {
-    success: true,
-    user: {
-      userId: String(user.UserID).trim(),
-      kullaniciAdi: user.KullaniciAdi,
-      adSoyad: user.AdSoyad,
-      rol: String(user.Rol).trim()
+    if (!cleanId || !cleanPass) {
+      return { success: false, message: 'Lütfen User ID ve şifrenizi girin!' };
     }
-  };
+
+    const user = users.find(u =>
+      String(u.UserID).trim() === cleanId &&
+      String(u.Sifre).trim() === cleanPass
+    );
+
+    if (!user) {
+      return { success: false, message: 'User ID veya şifre hatalı!' };
+    }
+    if (user.AktifMi !== true && String(user.AktifMi).toUpperCase() !== 'TRUE') {
+      return { success: false, message: 'Bu kullanıcı hesabı pasif durumdadır.' };
+    }
+
+    // EŞZAMANLI OTURUM KONTROLÜ
+    const { sessionSheet } = ensureSystemSheets();
+    const sessionData = getSheetData('ActiveSessions');
+    const existingSession = sessionData.rows.find(s => String(s.UserID).trim() === cleanId);
+
+    if (existingSession) {
+      return {
+        success: false,
+        message: `Bu User ID (${cleanId}) ile şu an açık bir oturum bulunmaktadır! Önce mevcut oturumdan çıkış yapılmalıdır.`
+      };
+    }
+
+    const sessionToken = 'SES-' + Date.now() + '-' + Math.random().toString(36).substr(2, 8);
+    sessionSheet.appendRow([cleanId, user.AdSoyad, "'" + getNowTR(), sessionToken]);
+
+    return {
+      success: true,
+      user: {
+        userId: cleanId,
+        kullaniciAdi: user.KullaniciAdi,
+        adSoyad: user.AdSoyad,
+        rol: String(user.Rol).trim(),
+        sessionToken: sessionToken
+      }
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 1A. ÇIKIŞ İŞLEMİ (AKTİF OTURUMU TEMİZLER)
+function logoutUser(userIdInput, sessionToken) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    return { success: false, message: 'Çıkış işlemi sırasında sistem yoğunluğu oluştu.' };
+  }
+
+  try {
+    ensureSystemSheets();
+    const sessionData = getSheetData('ActiveSessions');
+    const cleanId = String(userIdInput || '').trim();
+    const cleanToken = String(sessionToken || '').trim();
+
+    const rowsToDelete = sessionData.rows
+      .filter(s =>
+        String(s.UserID).trim() === cleanId &&
+        (!cleanToken || String(s.SessionToken).trim() === cleanToken)
+      )
+      .sort((a, b) => b._rowIndex - a._rowIndex);
+
+    rowsToDelete.forEach(r => sessionData.sheet.deleteRow(r._rowIndex));
+
+    return { success: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // 1B. ŞİFREMİ UNUTTUM - TC KİMLİK DOĞRULAMA
@@ -397,33 +507,35 @@ function getDashboardData(userRol) {
     };
   });
 
-  let notifications = [];
+  const notifData = getSheetData('Notifications').rows;
+  const visibleNotifRows = (userRol === 'Sorumlu')
+    ? notifData
+    : notifData.filter(n => n.BildirimTuru === 'YARDIM_DEPOSU_UYARI');
+
+  const notifications = visibleNotifRows.slice(-50).reverse().map(n => {
+    const prod = products.find(p => String(p.ProductID) === String(n.ProductID)) || null;
+    let tStr = n.TarihSaat;
+    if (n.TarihSaat instanceof Date) {
+      tStr = Utilities.formatDate(n.TarihSaat, TIMEZONE, 'dd.MM.yyyy HH:mm');
+    }
+    return {
+      rowIndex: n._rowIndex,
+      id: n.NotificationID,
+      tarih: String(tStr),
+      tur: n.BildirimTuru,
+      baslik: n.Baslik,
+      mesaj: n.Mesaj,
+      productId: n.ProductID || '',
+      urunKodu: prod ? (prod.UrunKodu || '') : '',
+      urunAdi: prod ? (prod.UrunAdi || '') : '',
+      warehouseId: n.WarehouseID || '',
+      okunduMu: n.OkunduMu === true || String(n.OkunduMu).toUpperCase() === 'TRUE',
+      olusturan: n.OlusturanUserID
+    };
+  });
+
   let pendingApprovals = [];
-
   if (userRol === 'Sorumlu') {
-    const notifData = getSheetData('Notifications').rows;
-    notifications = notifData.slice(-50).reverse().map(n => {
-      const prod = products.find(p => String(p.ProductID) === String(n.ProductID)) || null;
-      let tStr = n.TarihSaat;
-      if (n.TarihSaat instanceof Date) {
-        tStr = Utilities.formatDate(n.TarihSaat, TIMEZONE, 'dd.MM.yyyy HH:mm');
-      }
-      return {
-        rowIndex: n._rowIndex,
-        id: n.NotificationID,
-        tarih: String(tStr),
-        tur: n.BildirimTuru,
-        baslik: n.Baslik,
-        mesaj: n.Mesaj,
-        productId: n.ProductID || '',
-        urunKodu: prod ? (prod.UrunKodu || '') : '',
-        urunAdi: prod ? (prod.UrunAdi || '') : '',
-        warehouseId: n.WarehouseID || '',
-        okunduMu: n.OkunduMu === true || String(n.OkunduMu).toUpperCase() === 'TRUE',
-        olusturan: n.OlusturanUserID
-      };
-    });
-
     const appData = getSheetData('PendingApprovals').rows;
     pendingApprovals = appData.slice(-25).reverse().map(a => {
       const prod = products.find(p => p.ProductID === a.ProductID) || {};
@@ -455,6 +567,17 @@ function getDashboardData(userRol) {
     });
   }
 
+  // ÜRÜN KODUNA GÖRE ARTAN DOĞAL SIRALAMA (Örn: MKT-2 -> MKT-10)
+  const sortByUrunKodu = (a, b) =>
+    String(a.UrunKodu || a.urunKodu || '').localeCompare(
+      String(b.UrunKodu || b.urunKodu || ''),
+      'tr',
+      { numeric: true, sensitivity: 'base' }
+    );
+
+  products.sort(sortByUrunKodu);
+  stockList.sort(sortByUrunKodu);
+
   return {
     products,
     warehouses,
@@ -478,17 +601,17 @@ function createNotification(notifSheet, tur, baslik, mesaj, productId, warehouse
 }
 
 function markAllNotificationsRead(userRol) {
-  if (userRol !== 'Sorumlu') return { success: false };
   const notifData = getSheetData('Notifications');
   notifData.rows.forEach(r => {
-    if (r.OkunduMu !== true && String(r.OkunduMu).toUpperCase() !== 'TRUE') {
+    const canMark = (userRol === 'Sorumlu') || (r.BildirimTuru === 'YARDIM_DEPOSU_UYARI');
+    if (canMark && r.OkunduMu !== true && String(r.OkunduMu).toUpperCase() !== 'TRUE') {
       notifData.sheet.getRange(r._rowIndex, 8).setValue(true);
     }
   });
   return { success: true };
 }
 
-// 3. STOK HAREKETİ & BİRİM BAZLI ÇİFT SORUMLU ONAYI (SINIR MİKTARLARI DAHİL >=)
+// 3. STOK HAREKETİ & BİRİM BAZLI ÇİFT SORUMLU ONAYI
 function processStockTransaction(payload) {
   const lock = LockService.getScriptLock();
   try {
@@ -533,7 +656,6 @@ function processStockTransaction(payload) {
       }
     }
 
-    // SINIR MİKTARLARI DAHİL (>=): 100 Adet, 100 Paket, 20 Kg, 50 Litre, 10 Koli, 20 Kutu, 20 Rulo
     const needsApproval = checkRequiresApprovalByUnit(targetProd.OlcuBirimi, qty);
 
     if ((islemTuru === 'GIRIS' || islemTuru === 'CIKIS') && needsApproval) {
@@ -605,17 +727,26 @@ function executeStockUpdate(params) {
   const hasSktCols = stockData.headers.indexOf('SonKullanmaTarihi') !== -1;
 
   if (islemTuru === 'GIRIS') {
-    const targetRow = findStockRow(productId, hedefDepoId);
+    // Aynı ürün + aynı depo + AYNI SKT olan bir satır var mı diye kontrol et
+    const targetRow = stockData.rows.find(s => {
+      if (s.ProductID !== productId || s.WarehouseID !== hedefDepoId) return false;
+      if (!hasSktCols) return true;
+      const existingSktDate = parseDateOnlyTR(s.SonKullanmaTarihi);
+      const existingSktStr = existingSktDate
+        ? Utilities.formatDate(existingSktDate, TIMEZONE, 'yyyy-MM-dd')
+        : '';
+      return existingSktStr === hesaplananSkt;
+    });
+
     if (targetRow) {
+      // SKT'ler birebir aynıysa mevcut satıra ekle (eski SKT sabit kalır)
       oncekiStok = Number(targetRow.MevcutMiktar);
       yeniStok = oncekiStok + qty;
       stockData.sheet.getRange(targetRow._rowIndex, 4).setValue(yeniStok);
       stockData.sheet.getRange(targetRow._rowIndex, 5).setValue("'" + nowStr);
-      if (hasSktCols) {
-        stockData.sheet.getRange(targetRow._rowIndex, 6).setValue("'" + todayStr);
-        stockData.sheet.getRange(targetRow._rowIndex, 7).setValue("'" + hesaplananSkt);
-      }
     } else {
+      // SKT farklıysa (veya içeride SKT'si geçmiş ürün varsa) YENİ SATIR aç;
+      // böylece eski ürünlerin SKT'si bozulmaz!
       oncekiStok = 0;
       yeniStok = qty;
       const newStockId = 'STK-' + String(stockData.rows.length + 1).padStart(3, '0');
@@ -626,7 +757,7 @@ function executeStockUpdate(params) {
       }
     }
     kontrolDepoId = hedefDepoId;
-  } 
+  }
   else if (islemTuru === 'CIKIS') {
     const sourceRow = findStockRow(productId, kaynakDepoId);
     oncekiStok = sourceRow ? Number(sourceRow.MevcutMiktar) : 0;
@@ -637,7 +768,7 @@ function executeStockUpdate(params) {
     stockData.sheet.getRange(sourceRow._rowIndex, 4).setValue(yeniStok);
     stockData.sheet.getRange(sourceRow._rowIndex, 5).setValue("'" + nowStr);
     kontrolDepoId = kaynakDepoId;
-  } 
+  }
   else if (islemTuru === 'TRANSFER') {
     const sourceRow = findStockRow(productId, kaynakDepoId);
     oncekiStok = sourceRow ? Number(sourceRow.MevcutMiktar) : 0;
@@ -663,7 +794,7 @@ function executeStockUpdate(params) {
       }
     }
     kontrolDepoId = kaynakDepoId;
-  } 
+  }
   else if (islemTuru === 'SAYIM_DUZELTME') {
     const targetRow = findStockRow(productId, hedefDepoId);
     if (targetRow) {
@@ -812,7 +943,7 @@ function approveOrRejectTransaction(payload) {
   }
 }
 
-// 4. YENİ ÜRÜN EKLEME (GRUP & STOK SÜRESİ DAHİL)
+// 4. YENİ ÜRÜN EKLEME
 function addNewProduct(payload) {
   const lock = LockService.getScriptLock();
   try {
@@ -924,10 +1055,20 @@ function deleteProduct(payload) {
     const relatedStocks = stockData.rows.filter(s => s.ProductID === productId);
     const totalStock = relatedStocks.reduce((acc, s) => acc + (Number(s.MevcutMiktar) || 0), 0);
 
-    if (totalStock > 0) {
+    const todayDate = parseDateOnlyTR(getTodayDateStrTR());
+    const hasExpiredStock = relatedStocks.some(s => {
+      const qty = Number(s.MevcutMiktar) || 0;
+      if (qty <= 0 || !s.SonKullanmaTarihi) return false;
+      const sktDate = parseDateOnlyTR(s.SonKullanmaTarihi);
+      if (!sktDate || !todayDate) return false;
+      const kalanGun = Math.round((sktDate.getTime() - todayDate.getTime()) / (1000 * 60 * 60 * 24));
+      return kalanGun < 0;
+    });
+
+    if (totalStock > 0 && !hasExpiredStock) {
       return {
         success: false,
-        message: `⚠️ UYARI: "${targetProd.UrunKodu} - ${targetProd.UrunAdi}" ürününün depolarda hâlâ ${totalStock} ${targetProd.OlcuBirimi} mevcut stoğu bulunmaktadır! Mevcut stoğu olan ürün silinemez.`
+        message: `⚠️ UYARI: "${targetProd.UrunKodu} - ${targetProd.UrunAdi}" ürününün depolarda hâlâ ${totalStock} ${targetProd.OlcuBirimi} stoğu var ve son kullanma tarihi geçmemiş! Yalnızca stoğu 0 olan veya son kullanma tarihi geçmiş ürünler silinebilir.`
       };
     }
 
@@ -940,19 +1081,102 @@ function deleteProduct(payload) {
     const txData = getSheetData('StockTransactions');
     const nowStr = getNowTR();
     const newTxId = 'TRX-' + String(txData.rows.length + 1).padStart(3, '0');
+    const silmeNedeni = hasExpiredStock
+      ? `SKT geçmiş ürün imha/silme (${totalStock} ${targetProd.OlcuBirimi} stokla birlikte)`
+      : `Stoksuz ürün kartı silme`;
+
     txData.sheet.appendRow([
-      newTxId, "'" + nowStr, 'URUN_SILME', productId, '', '', 0, 0, 0,
-      `Ürün kartı tamamen silindi: ${targetProd.UrunKodu} - ${targetProd.UrunAdi}`,
+      newTxId, "'" + nowStr, 'URUN_SILME', productId, '', '', totalStock, totalStock, 0,
+      `${silmeNedeni}: ${targetProd.UrunKodu} - ${targetProd.UrunAdi}`,
       userId, 'DEL-PROD-' + Date.now()
     ]);
 
-    return { success: true, message: `"${targetProd.UrunKodu} - ${targetProd.UrunAdi}" sistemden tamamen silindi.` };
+    return {
+      success: true,
+      message: hasExpiredStock
+        ? `"${targetProd.UrunKodu} - ${targetProd.UrunAdi}" (SKT geçmiş, ${totalStock} ${targetProd.OlcuBirimi} stokla birlikte) sistemden silindi.`
+        : `"${targetProd.UrunKodu} - ${targetProd.UrunAdi}" sistemden tamamen silindi.`
+    };
   } finally {
     lock.releaseLock();
   }
 }
 
-// 6. ÇEVRİMDIŞI KUYRUK EŞİTLEME (İNTERNET GELDİĞİNDE OTOMATİK ÇALIŞIR)
+// 5B. SADECE SKT'Sİ GEÇMİŞ STOK SATIRLARINI SİLME (SKT'Sİ GEÇMEYENLER STOKTA KALIR)
+function deleteExpiredProductStocksOnly(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    return { success: false, message: 'Sistem yoğun, lütfen tekrar deneyin.' };
+  }
+
+  try {
+    const { productId, userId, userRol } = payload;
+
+    if (userRol !== 'Sorumlu') {
+      return { success: false, message: 'Yetkisiz işlem! Bu yetki yalnızca Depo Sorumlusuna aittir.' };
+    }
+
+    const prodData = getSheetData('Products');
+    const targetProd = prodData.rows.find(p => p.ProductID === productId);
+    if (!targetProd) {
+      return { success: false, message: 'Ürün bulunamadı!' };
+    }
+
+    const stockData = getSheetData('Stock');
+    const txData = getSheetData('StockTransactions');
+    const todayDate = parseDateOnlyTR(getTodayDateStrTR());
+    const nowStr = getNowTR();
+
+    const expiredRows = [];
+    stockData.rows.forEach(s => {
+      if (s.ProductID !== productId) return;
+      const qty = Number(s.MevcutMiktar) || 0;
+      if (qty <= 0 || !s.SonKullanmaTarihi) return;
+      const sktDate = parseDateOnlyTR(s.SonKullanmaTarihi);
+      if (!sktDate || !todayDate) return;
+      const kalanGun = Math.round((sktDate.getTime() - todayDate.getTime()) / (1000 * 60 * 60 * 24));
+
+      if (kalanGun < 0) {
+        expiredRows.push({ row: s, qty: qty });
+      }
+    });
+
+    if (expiredRows.length === 0) {
+      return {
+        success: false,
+        message: 'Bu ürünün son kullanma tarihi geçmiş herhangi bir stok kaydı bulunmuyor.'
+      };
+    }
+
+    let totalDeletedQty = 0;
+    expiredRows.forEach((item, idx) => {
+      totalDeletedQty += item.qty;
+      const newTxId = 'TRX-' + String(txData.rows.length + 1 + idx).padStart(3, '0');
+      txData.sheet.appendRow([
+        newTxId, "'" + nowStr, 'SKT_GECEN_SILME', productId,
+        item.row.WarehouseID || '', '', item.qty, item.qty, 0,
+        `SKT'si geçen stok kaydı silindi (geçmeyenler korundu): ${targetProd.UrunKodu} - ${targetProd.UrunAdi}`,
+        userId, 'SKT-DEL-' + Date.now() + '-' + idx
+      ]);
+    });
+
+    // Sadece SKT'si geçen satırları sil (satır indeksleri kaymasın diye aşağıdan yukarı)
+    expiredRows.sort((a, b) => b.row._rowIndex - a.row._rowIndex).forEach(item => {
+      stockData.sheet.deleteRow(item.row._rowIndex);
+    });
+
+    return {
+      success: true,
+      message: `"${targetProd.UrunKodu} - ${targetProd.UrunAdi}" ürününün SKT'si geçen ${totalDeletedQty} ${targetProd.OlcuBirimi} stoğu silindi. SKT'si geçmeyen stoklar korundu.`
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 6. ÇEVRİMDIŞI KUYRUK EŞİTLEME
 function syncOfflineTransactions(queue) {
   if (!queue || !Array.isArray(queue) || queue.length === 0) {
     return { success: true, syncedCount: 0, results: [] };
