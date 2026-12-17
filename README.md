@@ -1,28 +1,73 @@
-# Anadolu WMS – Mobil Depo ve Stok Takip Sistemi
-**Pamukkale Üniversitesi Endüstri Mühendisliği Bölümü**  
-**CENG 409 – Sistem Analizi ve Tasarımı Dönem Projesi (2026–2027)**
+# Depo<sup>WMS</sup> — Akıllı Market & Depo Yönetim Sistemi
 
-## Proje Hakkında
-Bu proje; 5 farklı depo (Ana Arka Depo, Soğuk Hava Deposu, Market Satış Reyonları, Temizlik & Kozmetik Deposu, Meyve & Sebze Soğuk Odası) ve 200+ ürünlük market kataloğu üzerinde anlık stok girişi, çıkışı, depolar arası transfer ve fiziksel sayım işlemlerini yönetmek için geliştirilmiş mobil uyumlu bir web uygulamasıdır.
+**DepoWMS**, Google Sheets ve Google Apps Script altyapısı üzerinde çalışan; merkez depo, soğuk hava deposu, yardım deposu ve market reyonlarını tek merkezden yönetmek için geliştirilmiş web tabanlı bir **Depo Yönetim Sistemi (WMS)** uygulamasıdır.
+
+> Hızlı, güvenli, barkodlu ve son kullanma tarihi (SKT) takipli stok yönetimi.
+
+---
+
+## Uygulamaya Giriş (Canlı Demo)
+
+Sistemi doğrudan tarayıcı üzerinden görüntülemek ve test etmek için aşağıdaki bağlantıyı kullanabilirsiniz:
+
+* **Web Uygulaması Linki:** [DepoWMS Uygulamasını Aç](https://script.google.com/macros/s/AKfycbygK791mM2VJ2mJXYlkh8yhzUb14RpIV4bhOm6cZaBgin6XvsTDuoSH-e7a9vVe0quHlg/exec)
+* **Google Sheets Veritabanı :** [Tablo Bağlantısı](https://docs.google.com/spreadsheets/d/1G6OshwLfONO4L__hahfJIlZK8c6Eu98OthTz15W7jGA/edit?gid=1293656120#gid=1293656120)
+
+*(Not: Test etmek için giriş ekranında tanımlı `User ID` ve şifre bilgilerinizi kullanabilirsiniz.)*
+
+---
+
+## Proje Ekibi (Geliştiriciler)
+
+Bu proje aşağıdaki ekip tarafından geliştirilmiştir:
+
+| Ad Soyad | Rol / Sorumluluk | İletişim / GitHub |
+| :--- | :--- | :--- |
+| **Talha Yıldız** | Endüstri Mühendisliği Öğrencisi • Proje Geliştirici | [GitHub Profili](https://github.com/Talha4207) |
+| **Melahat Azime Nur Demirel** | Proje Geliştirici  |
+| **Hasan Burak Köse** | Proje Geliştirici | 
+| **Ege İsmail Çokakar** | Proje Geliştirici | 
+
+---
+
+## Öne Çıkan Özellikler
+
+* **Depo & Raf Bazlı Stok Takibi:** Tüm depoları ayrı ayrı veya birleşik olarak görüntüleme; ürün grubu, kritik stok ve SKT filtresiyle anlık arama.
+* **Konum Barkodu Üretimi (Code128):** Her ürün için `Ürün Kodu - Depo Kodu - Raf Kodu` yapısında otomatik barkod oluşturma ve büyütülmüş etiket görünümü.
+* **Son Kullanma Tarihi (SKT) & Yardım Deposu Uyarıları:** Ürün grubuna göre otomatik raf ömrü hesaplama, süresi ≤3 gün kalanları öne çıkarma ve SKT'si geçen stokları ürün kartını bozmadan ayrı olarak temizleme.
+* **Çift Sorumlu Onay Mekanizması:** Belirli miktar sınırları üzerindeki (100 Adet, 100 Paket, 20 Kg, 50 Litre, 10 Koli, 20 Kutu, 20 Rulo ve üzeri) giriş/çıkış işlemlerinde **2 farklı sorumlunun onayı** olmadan stok güncellenmez.
+* **Çevrimdışı (Offline) Kuyruk Desteği:** İnternet kesintisi durumunda yapılan işlemler cihaz hafızasında (`localStorage`) saklanır ve bağlantı geri geldiğinde otomatik olarak sisteme aktarılır.
+* **Yetkilendirme & Güvenlik:** Tekil oturum kontrolü, rol bazlı arayüz (Sorumlu / Çalışan), işlem onay pencereleri ve TC Kimlik doğrulamalı şifre sıfırlama.
+* **İşlem Geçmişi & Bildirim Kutusu:** GMT+3 (İstanbul) zaman damgalı hareket kayıtları ve okunabilirlik takibi olan bildirim merkezi.
+
+---
 
 ## Kullanılan Teknolojiler
-* **Ön Yüz (Frontend):** HTML5, CSS3, Bootstrap 5 (Mobil ve Masaüstü Uyumlu)
-* **Arka Plan İş Mantığı (Backend):** Google Apps Script (`Code.gs`)
-* **Veritabanı:** Google Sheets (7 ilişkisel tablo: `Users`, `Warehouses`, `Products`, `Stock`, `StockTransactions`, `PendingApprovals`, `Notifications`)
 
-## Temel Özellikler
-* **Rol Bazlı Yetkilendirme:** Depo Personeli ve Depo Sorumlusu için ayrıştırılmış ekran ve işlem yetkileri.
-* **Çift Sorumlu Onay Mekanizması:** 100 Adet veya 20 Kg üzerindeki yüksek miktarlı işlemlerde 2 farklı sorumlu onayı.
-* **Otomatik SKT Takibi:** 11 farklı ürün grubuna göre raf ömrü (4–730 gün) hesaplama ve süresi ≤3 gün kalan ürünler için otomatik bildirim.
-* **Eşzamanlılık ve Hata Koruması:** `LockService` kilidi, mükerrer işlem token'ı ve işlem öncesi özet onay penceresi.
+* **Backend & Veritabanı:** Google Apps Script (`Code.gs`), Google Sheets
+* **Frontend:** HTML5, CSS3 (Canlı Lacivert & Saks Mavisi tema), Vanilla JavaScript
+* **Kütüphaneler:** Bootstrap 5.3, Bootstrap Icons, JsBarcode 3.11, Google Fonts (*Plus Jakarta Sans*)
 
-## Canlı Uygulama ve Test Hesapları
-* **Canlı Web App Bağlantısı:** `https://script.google.com/macros/s/AKfycbwEsF8fQHKnwaV4zVWqIQailVEJgJuzFSYXC9EiByGwDLmxJYeTB1MlZ9s3-ZBKx9S-/exec`
-* **Depo Sorumlusu Test Hesabı:** User ID: `101` | Şifre: `1234`
-* **Depo Personeli Test Hesabı:** User ID: `201` | Şifre: `1453`
+---
 
-## Proje Ekibi
-* Talha Yıldız
-* Melahat Azime Nur Demirel
-* Ege İsmail Çokakar
-* Hasan Burak Köse
+## Dosya Yapısı
+
+* `Code.gs` — Sunucu tarafı iş mantığı, Google Sheets bağlantısı, onay ve oturum yönetimi
+* `Index.html` — Kullanıcı arayüzü, barkod render, offline kuyruk ve istemci tarafı kontrolleri
+* `README.md` — Proje tanıtımı ve kurulum dokümantasyonu
+
+---
+
+## Kurulum (Google Apps Script)
+
+1. Bir Google Sheets dosyası oluşturun ve **Uzantılar > Apps Script** menüsünü açın.
+2. Proje içinde `Code.gs` ve `Index.html` dosyalarını oluşturup bu depodaki kodları yapıştırın.
+3. Sağ üstten **Dağıt > Yeni dağıtım** seçeneğine tıklayın.
+4. Tür olarak **Web uygulaması** seçin, erişim ayarını ihtiyacınıza göre belirleyip **Dağıt** butonuna basın.
+5. Oluşturulan Web App URL'si üzerinden uygulamaya erişebilirsiniz.
+
+---
+
+## Lisans
+
+Bu proje eğitim ve kişisel geliştirme amaçlı olarak hazırlanmıştır.
