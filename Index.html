@@ -3,81 +3,125 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DepoWMS - Akıllı Depo Yönetim Sistemi</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- BARKOD ÜRETİCİ KÜTÜPHANESİ (CODE128) -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
     :root {
-      --navy-900: #0b132b;
-      --navy-800: #1c2541;
-      --brand-blue: #2563eb;
-      --surface-bg: #f4f7fb;
+      /* Canlı Lacivert & Saks Mavisi Renk Bandı */
+      --brand-900: #0b193d;   /* Derin Lacivert */
+      --brand-800: #16367a;   /* Canlı Lacivert */
+      --brand-700: #1d4ed8;   /* Saks Mavisi */
+      --brand-600: #2563eb;   /* Parlak Saks / Vurgu */
+      --brand-100: #dbeafe;   /* Açık Mavi Çerçeve */
+      --brand-50:  #eff6ff;   /* Çok Açık Mavi Zemin */
+      --surface-bg: #f1f5fd;  /* Ferah Sayfa Arka Planı */
     }
+
     body {
       background-color: var(--surface-bg);
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      color: #0f172a;
+      color: var(--brand-900);
       margin: 0;
       padding-bottom: 84px;
     }
 
-    /* ================= GİRİŞ EKRANI ================= */
+    /* --- GİRİŞ EKRANI: MARKET DEPOSU ARKA PLANLI & CANLI LACİVERT --- */
     .auth-container {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at top right, #1e3a8a 0%, #0b132b 65%);
+      background:
+        linear-gradient(135deg, rgba(11, 25, 61, 0.80) 0%, rgba(29, 78, 216, 0.68) 100%),
+        url('https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=1800&q=80') center/cover no-repeat;
       padding: 20px;
     }
     .auth-card-split {
-      max-width: 860px;
+      max-width: 960px;
       width: 100%;
       background: #ffffff;
       border-radius: 26px;
       overflow: hidden;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 30px 70px rgba(11, 25, 61, 0.45);
       display: grid;
-      grid-template-columns: 1fr 1.05fr;
+      grid-template-columns: 1.15fr 1fr;
     }
     @media (max-width: 768px) {
       .auth-card-split { grid-template-columns: 1fr; }
-      .auth-brand-pane { padding: 32px 24px !important; }
+      .auth-brand-pane { padding: 28px 22px !important; }
+      .auth-visual-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
     }
     .auth-brand-pane {
       position: relative;
-      background: linear-gradient(155deg, #0b132b 0%, #1e3a8a 55%, #1d4ed8 100%);
+      background: linear-gradient(155deg, #0b193d 0%, #16367a 55%, #1d4ed8 100%);
       color: #ffffff;
-      padding: 46px 38px;
+      padding: 36px 32px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: space-between;
+      gap: 20px;
     }
     .brand-logo-box {
       display: inline-flex;
       align-items: center;
-      gap: 14px;
-      background: rgba(255, 255, 255, 0.12);
-      padding: 12px 18px;
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      padding: 10px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
       width: fit-content;
+    }
+    .auth-visual-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .auth-img-tile {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      height: 125px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 20px rgba(11, 25, 61, 0.35);
+    }
+    .auth-img-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+    .auth-img-tile:hover img {
+      transform: scale(1.07);
+    }
+    .auth-img-label {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 18px 8px 6px;
+      background: linear-gradient(transparent, rgba(11, 25, 61, 0.92));
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-align: center;
+      color: #ffffff;
     }
     .auth-form-pane {
       padding: 44px 38px;
       display: flex;
       flex-direction: column;
       justify-content: center;
+      background: #ffffff;
     }
 
-    /* ================= ANA PANEL ÜST BAR ================= */
+    /* --- İÇ SAYFALAR: CANLI LACİVERT & SAKS MAVİSİ BANDI --- */
     .main-header {
-      background: linear-gradient(135deg, #0b132b 0%, #1c2541 100%);
+      background: linear-gradient(135deg, #0b193d 0%, #1d4ed8 100%);
       color: #fff;
       padding: 14px 20px;
-      box-shadow: 0 6px 20px rgba(11, 19, 43, 0.18);
+      box-shadow: 0 6px 20px rgba(11, 25, 61, 0.22);
       position: sticky;
       top: 0;
       z-index: 200;
@@ -98,9 +142,10 @@
     }
 
     .welcome-strip {
-      background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%);
-      border: 1px solid #bae6fd;
-      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid var(--brand-100);
+      border-left: 5px solid var(--brand-700);
+      border-radius: 14px;
       padding: 14px 18px;
       margin-bottom: 16px;
       display: flex;
@@ -124,16 +169,19 @@
     }
     .kpi-card {
       background: #ffffff;
-      border-radius: 16px;
+      border-radius: 14px;
       padding: 13px 14px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+      border: 1px solid var(--brand-100);
+      box-shadow: 0 2px 10px rgba(29, 78, 216, 0.05);
       display: flex;
       align-items: center;
       gap: 10px;
-      transition: transform 0.15s;
+      transition: transform 0.15s, border-color 0.15s;
     }
-    .kpi-card:hover { transform: translateY(-2px); }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--brand-600);
+    }
     .kpi-icon {
       width: 40px; height: 40px;
       border-radius: 11px;
@@ -150,10 +198,10 @@
     }
     .d-tab-btn {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
-      color: #475569;
+      border: 1px solid var(--brand-100);
+      color: var(--brand-800);
       padding: 9px 14px;
-      border-radius: 12px;
+      border-radius: 10px;
       font-weight: 700;
       font-size: 0.83rem;
       display: inline-flex;
@@ -161,12 +209,16 @@
       gap: 6px;
       transition: all 0.2s;
     }
-    .d-tab-btn:hover { background: #f8fafc; color: #0f172a; }
+    .d-tab-btn:hover {
+      background: var(--brand-50);
+      color: var(--brand-700);
+      border-color: #93c5fd;
+    }
     .d-tab-btn.active {
-      background: var(--brand-blue);
+      background: var(--brand-700);
       color: #ffffff;
-      border-color: var(--brand-blue);
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      border-color: var(--brand-700);
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28);
     }
 
     .depo-pill-bar {
@@ -177,8 +229,8 @@
     }
     .depo-pill {
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      color: #334155;
+      border: 1px solid #bfdbfe;
+      color: var(--brand-800);
       padding: 7px 14px;
       border-radius: 99px;
       font-size: 0.8rem;
@@ -186,18 +238,35 @@
       cursor: pointer;
       transition: all 0.15s;
     }
-    .depo-pill:hover { background: #f1f5f9; }
+    .depo-pill:hover { background: var(--brand-50); }
     .depo-pill.active {
-      background: #0f172a;
+      background: var(--brand-800);
       color: #ffffff;
-      border-color: #0f172a;
+      border-color: var(--brand-800);
+    }
+
+    .btn-primary {
+      background-color: var(--brand-700) !important;
+      border-color: var(--brand-700) !important;
+    }
+    .btn-primary:hover {
+      background-color: var(--brand-800) !important;
+      border-color: var(--brand-800) !important;
+    }
+    .btn-outline-primary {
+      color: var(--brand-700) !important;
+      border-color: var(--brand-700) !important;
+    }
+    .btn-outline-primary:hover {
+      background-color: var(--brand-700) !important;
+      color: #ffffff !important;
     }
 
     .warehouse-section {
       background: #ffffff;
       border-radius: 20px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--brand-100);
+      box-shadow: 0 4px 16px rgba(11, 25, 61, 0.05);
       padding: 18px;
       margin-bottom: 22px;
     }
@@ -209,7 +278,7 @@
       gap: 10px;
       padding-bottom: 12px;
       margin-bottom: 16px;
-      border-bottom: 2px solid #f1f5f9;
+      border-bottom: 2px solid var(--brand-50);
     }
 
     .product-grid {
@@ -220,23 +289,23 @@
     .stock-item-card {
       background: #ffffff;
       border-radius: 16px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--brand-100);
       overflow: hidden;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03);
+      box-shadow: 0 3px 10px rgba(11, 25, 61, 0.04);
       transition: transform 0.18s ease, box-shadow 0.18s ease;
       display: flex;
       flex-direction: column;
     }
     .stock-item-card:hover {
       transform: translateY(-3px);
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 10px 24px rgba(29, 78, 216, 0.10);
     }
     .stock-item-card.expiring-border {
       border: 2px solid #f59e0b;
     }
     .card-top-bar {
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--brand-50);
+      border-bottom: 1px solid var(--brand-100);
       padding: 8px 12px;
       display: flex;
       justify-content: space-between;
@@ -251,7 +320,7 @@
       flex-wrap: wrap;
     }
     .prod-code-badge {
-      background: #0b132b;
+      background: var(--brand-900);
       color: #fff;
       font-size: 0.72rem;
       font-weight: 700;
@@ -261,7 +330,7 @@
     }
     .inline-barcode-pill {
       background: #ffffff;
-      border: 1px solid #cbd5e1;
+      border: 1px solid #bfdbfe;
       border-radius: 8px;
       padding: 2px 6px;
       display: inline-flex;
@@ -271,8 +340,8 @@
       transition: all 0.15s;
     }
     .inline-barcode-pill:hover {
-      border-color: #2563eb;
-      background: #eff6ff;
+      border-color: var(--brand-700);
+      background: var(--brand-50);
     }
     .inline-barcode-pill svg {
       height: 22px;
@@ -283,7 +352,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.58rem;
       font-weight: 800;
-      color: #1e293b;
+      color: var(--brand-800);
       line-height: 1.1;
       margin-top: 1px;
     }
@@ -297,7 +366,7 @@
     }
     .status-crit { background: #dc2626; color: #fff; }
     .status-ok { background: #16a34a; color: #fff; }
-    .status-unit { background: #2563eb; color: #fff; }
+    .status-unit { background: var(--brand-700); color: #fff; }
 
     .skt-pill-inline {
       display: inline-block;
@@ -309,12 +378,12 @@
     }
     .skt-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
     .skt-expired { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-    .skt-safe { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .skt-safe { background: var(--brand-50); color: var(--brand-800); border: 1px solid #bfdbfe; }
 
     .group-tag {
       display: inline-block;
-      background: #eff6ff;
-      color: #1d4ed8;
+      background: var(--brand-50);
+      color: var(--brand-700);
       border: 1px solid #bfdbfe;
       font-size: 0.69rem;
       font-weight: 700;
@@ -326,8 +395,8 @@
     .panel-card {
       background: #ffffff;
       border-radius: 18px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--brand-100);
+      box-shadow: 0 4px 14px rgba(11, 25, 61, 0.04);
       padding: 20px;
       margin-bottom: 14px;
     }
@@ -338,8 +407,8 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--brand-50);
+      border: 1px solid var(--brand-100);
       border-radius: 12px;
       padding: 12px 14px;
       margin-bottom: 14px;
@@ -347,8 +416,8 @@
     .preview-icon-box {
       width: 44px; height: 44px;
       border-radius: 11px;
-      background: #dbeafe;
-      color: #1d4ed8;
+      background: var(--brand-100);
+      color: var(--brand-700);
       display: flex; align-items: center; justify-content: center;
       font-size: 1.25rem;
       flex-shrink: 0;
@@ -359,8 +428,8 @@
       position: fixed;
       bottom: 0; left: 0; right: 0;
       background: #ffffff;
-      border-top: 1px solid #e2e8f0;
-      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+      border-top: 1px solid var(--brand-100);
+      box-shadow: 0 -4px 16px rgba(11, 25, 61, 0.08);
       z-index: 1000;
       padding: 6px 0;
       overflow-x: auto;
@@ -376,7 +445,7 @@
       padding: 2px 6px;
     }
     .m-nav-btn i { font-size: 1.15rem; }
-    .m-nav-btn.active { color: var(--brand-blue); }
+    .m-nav-btn.active { color: var(--brand-700); }
     .dot-badge {
       position: absolute; top: -2px; right: 0;
       background: #ef4444; color: #fff; font-size: 0.58rem;
@@ -385,20 +454,19 @@
 
     .form-control, .form-select {
       border-radius: 11px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid #bfdbfe;
       padding: 10px 13px;
       font-size: 0.92rem;
     }
     .form-control:focus, .form-select:focus {
-      border-color: var(--brand-blue);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+      border-color: var(--brand-700);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
     }
 
-    /* ================= SİTE İÇİ MOBİL UYUMLU ONAY & UYARI PENCERESİ ================= */
     .custom-confirm-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(11, 19, 43, 0.72);
+      background: rgba(11, 25, 61, 0.72);
       backdrop-filter: blur(5px);
       z-index: 9999;
       display: flex;
@@ -418,7 +486,7 @@
       border-radius: 24px;
       overflow: hidden;
       box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--brand-100);
       animation: slideUpModal 0.2s ease-out;
     }
     @keyframes slideUpModal {
@@ -426,7 +494,7 @@
       to { transform: translateY(0) scale(1); opacity: 1; }
     }
     .confirm-modal-header {
-      background: linear-gradient(135deg, #0b132b 0%, #1d4ed8 100%);
+      background: linear-gradient(135deg, #0b193d 0%, #1d4ed8 100%);
       color: #ffffff;
       padding: 16px 20px;
       display: flex;
@@ -442,25 +510,24 @@
       gap: 12px;
     }
     .confirm-detail-card {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--brand-50);
+      border: 1px solid var(--brand-100);
       border-radius: 14px;
       padding: 13px 15px;
       font-size: 0.86rem;
       line-height: 1.6;
-      color: #1e293b;
+      color: var(--brand-800);
       white-space: pre-line;
     }
   </style>
 </head>
 <body>
 
-<!-- ==================== BÜYÜTÜLMÜŞ BARKOD ETİKET PENCERESİ ==================== -->
 <div id="barcodeZoomOverlay" class="custom-confirm-backdrop d-none" style="z-index: 10060;" onclick="closeBarcodeZoom()">
   <div class="custom-confirm-box" onclick="event.stopPropagation()">
     <div class="confirm-modal-header">
       <div class="bg-white bg-opacity-15 rounded-3 p-2 d-flex align-items-center justify-content-center">
-        <i class="bi bi-upc-scan fs-4 text-info"></i>
+        <i class="bi bi-upc-scan fs-4 text-light"></i>
       </div>
       <div>
         <div class="fw-bolder" style="font-size: 0.98rem;">DEPO & RAF KONUM BARKODU</div>
@@ -481,14 +548,13 @@
         Barkod Yapısı: <b>Ürün Kodu - Depo Kodu - Raf Kodu</b>
       </p>
 
-      <button type="button" class="btn btn-dark w-100 py-2.5 fw-bold rounded-3" onclick="closeBarcodeZoom()">
+      <button type="button" class="btn btn-primary w-100 py-2.5 fw-bold rounded-3" onclick="closeBarcodeZoom()">
         Kapat
       </button>
     </div>
   </div>
 </div>
 
-<!-- ==================== İNTERNET KESİNTİSİ UYARI PENCERESİ ==================== -->
 <div id="offlineWarningOverlay" class="custom-confirm-backdrop d-none" style="z-index: 10050;">
   <div class="custom-confirm-box border-danger border-2">
     <div class="offline-modal-header">
@@ -516,16 +582,15 @@
   </div>
 </div>
 
-<!-- ==================== SİTE İÇİ ÖZEL ONAY PENCERESİ ==================== -->
 <div id="customConfirmOverlay" class="custom-confirm-backdrop d-none">
   <div class="custom-confirm-box">
     <div class="confirm-modal-header">
       <div class="bg-white bg-opacity-15 rounded-3 p-2 d-flex align-items-center justify-content-center">
-        <i class="bi bi-question-circle-fill fs-4 text-info"></i>
+        <i class="bi bi-question-circle-fill fs-4 text-light"></i>
       </div>
       <div>
         <div class="fw-bolder" style="font-size: 0.98rem;" id="confirmModalTitle">İŞLEM ONAYI</div>
-        <div style="font-size: 0.72rem; opacity: 0.85;">Anadolu WMS İşlem Doğrulaması</div>
+        <div style="font-size: 0.72rem; opacity: 0.85;">Depo<sup style="font-size:0.65em; font-weight:700;">WMS</sup> İşlem Doğrulaması</div>
       </div>
     </div>
 
@@ -548,26 +613,43 @@
   </div>
 </div>
 
-<!-- ==================== 1. GİRİŞ EKRANI ==================== -->
 <div id="loginSection" class="auth-container">
   <div class="auth-card-split">
     <div class="auth-brand-pane">
       <div>
-        <div class="brand-logo-box mb-4">
-          <svg width="42" height="42" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="44" height="44" rx="12" fill="#38BDF8" fill-opacity="0.22"/>
-            <path d="M22 7L35 14.5V29.5L22 37L9 29.5V14.5L22 7Z" stroke="#38BDF8" stroke-width="2.5" stroke-linejoin="round"/>
+        <div class="brand-logo-box mb-3">
+          <svg width="38" height="38" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="44" height="44" rx="12" fill="#FFFFFF" fill-opacity="0.18"/>
+            <path d="M22 7L35 14.5V29.5L22 37L9 29.5V14.5L22 7Z" stroke="#BFDBFE" stroke-width="2.5" stroke-linejoin="round"/>
             <path d="M22 22L35 14.5M22 22V37M22 22L9 14.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-            <circle cx="22" cy="22" r="3.5" fill="#38BDF8"/>
+            <circle cx="22" cy="22" r="3.5" fill="#93C5FD"/>
           </svg>
           <div>
-            <div class="fw-bolder fs-4 lh-1" style="letter-spacing: -0.4px;">ANADOLU <span class="text-info">WMS</span></div>
-            <div style="font-size: 0.7rem; letter-spacing: 1px; opacity: 0.88;">AKILLI MARKET & DEPO SİSTEMİ</div>
+            <div class="fw-bolder fs-4 lh-1" style="letter-spacing: -0.4px;">Depo<sup style="color:#bfdbfe; font-size:0.55em; font-weight:800; letter-spacing:0.6px; margin-left:1px;">WMS</sup></div>
+            <div style="font-size: 0.68rem; letter-spacing: 1px; opacity: 0.85;">AKILLI MARKET & DEPO SİSTEMİ</div>
           </div>
         </div>
 
         <h3 class="fw-bold mb-2">Hızlı, Güvenli ve İzlenebilir Stok Yönetimi</h3>
-        <p class="small opacity-85 mb-0">Tüm şube, soğuk hava deposu ve reyon stok hareketlerini barkodlu konum takibiyle tek merkezden yönetin.</p>
+        <p class="small mb-0" style="color: #dbeafe;">
+          Merkez depo, soğuk hava deposu, yardım deposu ve market reyonlarını tek merkezden, barkodlu ve SKT takipli yönetin.
+        </p>
+      </div>
+
+      <!-- Depo / Stok / Market 3'lü Görsel Kolajı -->
+      <div class="auth-visual-grid">
+        <div class="auth-img-tile">
+          <img src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80" alt="Depo Yönetimi">
+          <div class="auth-img-label">Depo Alanları</div>
+        </div>
+        <div class="auth-img-tile">
+          <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80" alt="Stok Takibi">
+          <div class="auth-img-label">Stok & Barkod</div>
+        </div>
+        <div class="auth-img-tile">
+          <img src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=600&q=80" alt="Market Reyonları">
+          <div class="auth-img-label">Market Reyon</div>
+        </div>
       </div>
     </div>
 
@@ -593,12 +675,12 @@
           <label class="form-label small fw-bold text-secondary">Şifre</label>
           <div class="input-group">
             <span class="input-group-text bg-light"><i class="bi bi-lock-fill text-primary"></i></span>
-            <input type="password" inputmode="numeric" id="passwordInput" class="form-control" placeholder="••••">
+            <input type="password" id="passwordInput" class="form-control" placeholder="••••">
           </div>
         </div>
 
         <div class="d-flex justify-content-end mb-4">
-          <button type="button" class="btn btn-link btn-sm text-decoration-none fw-bold p-0" onclick="toggleForgotView(true)">
+          <button type="button" class="btn btn-link btn-sm text-decoration-none fw-bold p-0 text-primary" onclick="toggleForgotView(true)">
             <i class="bi bi-key-fill"></i> Şifremi Unuttum
           </button>
         </div>
@@ -628,7 +710,7 @@
         </div>
 
         <div id="forgotStep2" class="d-none">
-          <div class="alert alert-info py-2 px-3 small mb-3" id="verifiedUserInfo"></div>
+          <div class="alert alert-primary py-2 px-3 small mb-3" id="verifiedUserInfo"></div>
           <div class="mb-3">
             <label class="form-label small fw-bold text-secondary">Yeni Şifre Oluştur</label>
             <input type="password" id="newForgotPass" class="form-control" placeholder="En az 4 karakter">
@@ -646,18 +728,17 @@
   </div>
 </div>
 
-<!-- ==================== 2. ANA YÖNETİM PANELİ ==================== -->
 <div id="mainSection" class="d-none">
   <header class="main-header">
     <div class="header-inner">
       <div class="d-flex align-items-center gap-2">
         <svg width="34" height="34" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect width="44" height="44" rx="11" fill="#2563EB"/>
-          <path d="M22 8L34 15V29L22 36L10 29V15L22 8Z" stroke="#38BDF8" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect width="44" height="44" rx="11" fill="#FFFFFF" fill-opacity="0.16"/>
+          <path d="M22 8L34 15V29L22 36L10 29V15L22 8Z" stroke="#BFDBFE" stroke-width="2.5" stroke-linejoin="round"/>
           <path d="M22 22L34 15M22 22V36M22 22L10 15" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
         </svg>
         <div>
-          <div class="fw-bold lh-1" style="font-size: 1rem;">ANADOLU <span class="text-info">WMS</span></div>
+          <div class="fw-bold lh-1" style="font-size: 1.08rem;">Depo<sup style="color:#bfdbfe; font-size:0.6em; font-weight:800; letter-spacing:0.5px; margin-left:1px;">WMS</sup></div>
           <div style="font-size: 0.74rem; opacity: 0.85;" id="headerUserSubtitle">Market Depo & Stok Paneli</div>
         </div>
       </div>
@@ -666,15 +747,15 @@
         <span id="offlineBadgeHeader" class="badge bg-danger px-2.5 py-2 d-none">
           <i class="bi bi-wifi-off me-1"></i> Çevrimdışı (<span id="offlineQueueCountBadge">0</span>)
         </span>
-        <span class="badge bg-dark border border-secondary px-2 py-2 d-none d-sm-inline" id="headerClockBadge">GMT+3</span>
-        <span class="badge bg-primary px-3 py-2" id="headerRoleBadge">SORUMLU</span>
+        <span class="badge bg-dark bg-opacity-50 border border-light border-opacity-25 px-2 py-2 d-none d-sm-inline" id="headerClockBadge">GMT+3</span>
+        <span class="badge bg-light text-primary px-3 py-2 fw-bold" id="headerRoleBadge">SORUMLU</span>
 
-        <button id="btnHeaderNotif" class="btn btn-sm btn-outline-light position-relative rounded-3 d-none" onclick="switchTab('bildirim')" title="Bildirim Kutusu">
+        <button id="btnHeaderNotif" class="btn btn-sm btn-outline-light position-relative rounded-3" onclick="switchTab('bildirim')" title="Bildirim Kutusu">
           <i class="bi bi-bell-fill"></i>
           <span id="headerNotifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
         </button>
 
-        <button class="btn btn-sm btn-outline-info rounded-3" onclick="loadAllData()" title="Verileri Yenile">
+        <button class="btn btn-sm btn-outline-light rounded-3" onclick="loadAllData()" title="Verileri Yenile">
           <i class="bi bi-arrow-clockwise"></i>
         </button>
 
@@ -693,7 +774,7 @@
 
     <div class="welcome-strip">
       <div>
-        <div class="fw-bolder text-primary-emphasis" style="font-size: 1.05rem;" id="welcomeText">Hoş geldiniz</div>
+        <div class="fw-bolder text-dark" style="font-size: 1.05rem;" id="welcomeText">Hoş geldiniz</div>
         <div class="text-muted small" id="welcomeSubText"></div>
       </div>
       <div class="d-flex gap-2">
@@ -706,12 +787,11 @@
       </div>
     </div>
 
-    <!-- KPI ÖZET KARTLARI -->
     <div class="kpi-row">
       <div class="kpi-card" onclick="switchTab('katalog')" style="cursor:pointer;" title="Tüm Ürünler Sayfasına Git">
         <div class="kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-box-seam-fill"></i></div>
         <div>
-          <div class="fw-bolder fs-5 lh-1" id="kpiTotalProd">0</div>
+          <div class="fw-bolder fs-5 lh-1 text-dark" id="kpiTotalProd">0</div>
           <div class="text-muted" style="font-size:0.73rem;">Tüm Ürünler</div>
         </div>
       </div>
@@ -733,23 +813,22 @@
       </div>
 
       <div class="kpi-card" id="kpiPendingCard" onclick="switchTab('onay')" style="cursor:pointer;">
-        <div class="kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-hourglass-split"></i></div>
+        <div class="kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-hourglass-split"></i></div>
         <div>
-          <div class="fw-bolder fs-5 lh-1 text-warning" id="kpiPendingCount">0</div>
+          <div class="fw-bolder fs-5 lh-1 text-dark" id="kpiPendingCount">0</div>
           <div class="text-muted" style="font-size:0.73rem;">Bekleyen Onay</div>
         </div>
       </div>
 
       <div class="kpi-card" id="kpiNotifCard" onclick="switchTab('bildirim')" style="cursor:pointer;">
-        <div class="kpi-icon bg-info bg-opacity-10 text-info"><i class="bi bi-bell-fill"></i></div>
+        <div class="kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-bell-fill"></i></div>
         <div>
-          <div class="fw-bolder fs-5 lh-1 text-info" id="kpiUnreadNotif">0</div>
+          <div class="fw-bolder fs-5 lh-1 text-dark" id="kpiUnreadNotif">0</div>
           <div class="text-muted" style="font-size:0.73rem;">Bildirim Kutusu</div>
         </div>
       </div>
     </div>
 
-    <!-- MASAÜSTÜ SEKME NAVİGASYONU -->
     <div class="desktop-tabs">
       <button class="d-tab-btn active" id="dtab-stok" onclick="switchTab('stok')">
         <i class="bi bi-buildings-fill"></i> Depolara Göre Stoklar
@@ -764,7 +843,7 @@
         <i class="bi bi-check2-circle"></i> Onaylar
         <span id="dApprovalBadge" class="badge bg-danger rounded-pill d-none">0</span>
       </button>
-      <button class="d-tab-btn d-none" id="dtab-bildirim" onclick="switchTab('bildirim')">
+      <button class="d-tab-btn" id="dtab-bildirim" onclick="switchTab('bildirim')">
         <i class="bi bi-bell-fill"></i> Bildirimler
         <span id="dNotifBadge" class="badge bg-danger rounded-pill d-none">0</span>
       </button>
@@ -776,7 +855,6 @@
       </button>
     </div>
 
-    <!-- ==================== SEKME 1: DEPOLARA GÖRE LİSTELENEN STOK SAYFASI ==================== -->
     <div id="tab-stok">
       <div class="panel-card p-3 mb-3">
         <div class="depo-pill-bar" id="depoPillBar"></div>
@@ -813,7 +891,6 @@
       <div id="warehouseGroupedContainer">Yükleniyor...</div>
     </div>
 
-    <!-- ==================== SEKME 2: TÜM ÜRÜNLER AYRI SAYFASI ==================== -->
     <div id="tab-katalog" class="d-none">
       <div class="panel-card p-3 mb-3">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -849,7 +926,6 @@
       <div id="allProductsGrid" class="product-grid">Yükleniyor...</div>
     </div>
 
-    <!-- ==================== SEKME 3: STOK HAREKETİ ==================== -->
     <div id="tab-islem" class="d-none">
       <div id="approvalNoticeScreen" class="panel-card border-warning border-2 bg-warning bg-opacity-10 d-none">
         <div class="text-center py-3">
@@ -935,7 +1011,6 @@
       </div>
     </div>
 
-    <!-- ==================== SEKME 4: ÇİFT SORUMLU ONAY MERKEZİ ==================== -->
     <div id="tab-onay" class="d-none">
       <div class="panel-card">
         <h5 class="fw-bold mb-1"><i class="bi bi-check2-all text-primary"></i> Çift Sorumlu Onay Bekleyen İşlemler</h5>
@@ -944,13 +1019,12 @@
       </div>
     </div>
 
-    <!-- ==================== SEKME 5: BİLDİRİM KUTUSU ==================== -->
     <div id="tab-bildirim" class="d-none">
       <div class="panel-card">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <div>
-            <h5 class="fw-bold mb-0"><i class="bi bi-bell-fill text-warning"></i> Bildirim Kutusu</h5>
-            <small class="text-muted">Stok süresine 3 gün kalanlar, kritik stok uyarıları, şifre sıfırlamalar ve onay talepleri</small>
+            <h5 class="fw-bold mb-0"><i class="bi bi-bell-fill text-primary"></i> Bildirim Kutusu</h5>
+            <small class="text-muted">Yardım Deposu (SKT 1 gün) uyarıları tüm çalışanlara; diğer yönetici uyarıları sorumlulara görünür</small>
           </div>
           <button class="btn btn-sm btn-outline-primary rounded-3 fw-semibold" onclick="handleMarkAllRead()">
             Tümünü Okundu İşaretle
@@ -960,7 +1034,6 @@
       </div>
     </div>
 
-    <!-- ==================== SEKME 6: ÜRÜN EKLEME & SİLME ==================== -->
     <div id="tab-urunler" class="d-none">
       <div class="row g-3">
         <div class="col-md-5">
@@ -1038,7 +1111,7 @@
         <div class="col-md-7">
           <div class="panel-card">
             <h5 class="fw-bold mb-1 text-danger"><i class="bi bi-trash3-fill"></i> Ürün Silme & Katalog Yönetimi</h5>
-            <p class="text-muted small mb-2">Mevcut stoğu sıfırdan büyük olan ürünlerin silinmesine sistem izin vermez.</p>
+            <p class="text-muted small mb-2">Ürünler her zaman <b>ürün koduna göre artan</b> sıralanır. SKT'si geçmiş ürünlerde <b>SKT'si Geçen Ürünleri Sil</b> ile sadece tarihi geçen stokları silebilir, SKT'si geçmeyenleri koruyabilirsiniz.</p>
             <input type="text" id="prodManageSearch" class="form-control form-control-sm mb-3" placeholder="200+ ürün içinde ara..." onkeyup="renderProductManageList()">
             <div id="productManageList" style="max-height: 520px; overflow-y: auto;">Yükleniyor...</div>
           </div>
@@ -1046,17 +1119,15 @@
       </div>
     </div>
 
-    <!-- ==================== SEKME 7: HAREKET GEÇMİŞİ ==================== -->
     <div id="tab-gecmis" class="d-none">
       <div class="panel-card">
-        <h5 class="fw-bold mb-3"><i class="bi bi-clock-history text-secondary"></i> Son Stok Hareketleri</h5>
+        <h5 class="fw-bold mb-3"><i class="bi bi-clock-history text-primary"></i> Son Stok Hareketleri</h5>
         <div id="txHistoryContainer">Yükleniyor...</div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- MOBİL ALT NAVİGASYON BAR -->
 <nav id="bottomNav" class="mobile-bottom-nav d-none">
   <button class="m-nav-btn active" id="nav-stok" onclick="switchTab('stok')">
     <i class="bi bi-buildings-fill"></i><span>Depolar</span>
@@ -1071,7 +1142,7 @@
     <i class="bi bi-check2-circle"></i><span>Onay</span>
     <span id="bottomApprovalBadge" class="dot-badge d-none">0</span>
   </button>
-  <button class="m-nav-btn d-none" id="nav-bildirim" onclick="switchTab('bildirim')">
+  <button class="m-nav-btn" id="nav-bildirim" onclick="switchTab('bildirim')">
     <i class="bi bi-bell-fill"></i><span>Bildirim</span>
     <span id="bottomNotifBadge" class="dot-badge d-none">0</span>
   </button>
@@ -1091,7 +1162,7 @@
   let selectedWarehouseId = 'ALL';
   let activeConfirmCallback = null;
 
-  const OFFLINE_QUEUE_KEY = 'anadolu_wms_offline_queue';
+  const OFFLINE_QUEUE_KEY = 'depowms_offline_queue';
 
   const GROUP_DAYS_MAP = {
     'Taze Et & Tavuk': 4,
@@ -1107,7 +1178,6 @@
     'Temizlik & Kağıt Ürünleri': 730
   };
 
-  // ================= BARKOD YARDIMCILARI (ÜRÜN KODU + DEPO + RAF) =================
   function sanitizeBarcodeValue(raw) {
     const trMap = { 'Ç':'C', 'Ğ':'G', 'İ':'I', 'Ö':'O', 'Ş':'S', 'Ü':'U', 'ç':'c', 'ğ':'g', 'ı':'i', 'ö':'o', 'ş':'s', 'ü':'u' };
     return String(raw || '')
@@ -1133,7 +1203,7 @@
       try {
         JsBarcode(svg, val, {
           format: 'CODE128',
-          lineColor: '#0f172a',
+          lineColor: '#0b193d',
           width: 1.15,
           height: 22,
           displayValue: false,
@@ -1153,7 +1223,7 @@
       try {
         JsBarcode('#zoomBarcodeSvg', barcodeVal, {
           format: 'CODE128',
-          lineColor: '#0b132b',
+          lineColor: '#0b193d',
           width: 2.2,
           height: 80,
           displayValue: false,
@@ -1167,7 +1237,6 @@
     document.getElementById('barcodeZoomOverlay').classList.add('d-none');
   }
 
-  // ================= İNTERNET KESİNTİSİ & ÇEVRİMDIŞI KUYRUK YÖNETİMİ =================
   function showOfflineWarning() {
     document.getElementById('offlineWarningOverlay').classList.remove('d-none');
     updateOfflineBadgeUI();
@@ -1230,7 +1299,12 @@
     syncPendingOfflineQueue();
   });
 
-  // ================= SİTE İÇİ ONAY PENCERESİ =================
+  window.addEventListener('beforeunload', () => {
+    if (currentUser && currentUser.userId) {
+      google.script.run.logoutUser(currentUser.userId, currentUser.sessionToken || '');
+    }
+  });
+
   function openCustomConfirm(baslik, detaylar, onSuccessCallback) {
     activeConfirmCallback = onSuccessCallback;
     document.getElementById('confirmModalTitle').innerText = baslik;
@@ -1379,12 +1453,12 @@
       const isSorumlu = (currentUser.rol === 'Sorumlu');
       document.getElementById('optSayim').disabled = !isSorumlu;
 
-      ['dtab-onay', 'dtab-bildirim', 'dtab-urunler', 'nav-onay', 'nav-bildirim', 'nav-urunler', 'btnHeaderNotif'].forEach(id => {
+      ['dtab-onay', 'dtab-urunler', 'nav-onay', 'nav-urunler'].forEach(id => {
         document.getElementById(id).classList.toggle('d-none', !isSorumlu);
       });
 
       document.getElementById('kpiPendingCard').style.opacity = isSorumlu ? '1' : '0.45';
-      document.getElementById('kpiNotifCard').style.opacity = isSorumlu ? '1' : '0.45';
+      document.getElementById('kpiNotifCard').style.opacity = '1';
 
       updateOfflineBadgeUI();
       syncPendingOfflineQueue();
@@ -1397,6 +1471,11 @@
       'OTURUM KAPATMA ONAYI',
       `• Aktif Kullanıcı: ${currentUser ? currentUser.adSoyad : '-'}\n• İşlem: Sistemden çıkış yapılacaktır.`,
       () => {
+        const uId = currentUser ? currentUser.userId : '';
+        const sTok = currentUser ? currentUser.sessionToken : '';
+        if (uId) {
+          google.script.run.logoutUser(uId, sTok);
+        }
         hideAlert();
         currentUser = null;
         document.getElementById('loginSection').classList.remove('d-none');
@@ -1424,16 +1503,17 @@
       document.getElementById('kpiCritCount').innerText = critCount;
       document.getElementById('kpiExpiringCount').innerText = expCount;
 
+      const unread = appData.notifications.filter(n => !n.okunduMu).length;
+      document.getElementById('kpiUnreadNotif').innerText = unread;
+
+      ['headerNotifBadge', 'bottomNotifBadge', 'dNotifBadge'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerText = unread;
+        el.classList.toggle('d-none', unread === 0);
+      });
+      renderNotifications(appData.notifications);
+
       if (currentUser.rol === 'Sorumlu') {
-        const unread = appData.notifications.filter(n => !n.okunduMu).length;
-        document.getElementById('kpiUnreadNotif').innerText = unread;
-
-        ['headerNotifBadge', 'bottomNotifBadge', 'dNotifBadge'].forEach(id => {
-          const el = document.getElementById(id);
-          el.innerText = unread;
-          el.classList.toggle('d-none', unread === 0);
-        });
-
         const waitingApps = appData.pendingApprovals.filter(a => a.durum === 'BEKLIYOR').length;
         document.getElementById('kpiPendingCount').innerText = waitingApps;
         ['bottomApprovalBadge', 'dApprovalBadge'].forEach(id => {
@@ -1443,10 +1523,8 @@
         });
 
         renderApprovals(appData.pendingApprovals);
-        renderNotifications(appData.notifications);
       } else {
         document.getElementById('kpiPendingCount').innerText = 'Sorumlu';
-        document.getElementById('kpiUnreadNotif').innerText = 'Sorumlu';
       }
 
       populateDropdowns();
@@ -1488,8 +1566,10 @@
     appData.warehouses.forEach(w => {
       const cnt = appData.stockList.filter(s => s.warehouseId === w.WarehouseID).length;
       const isAct = (selectedWarehouseId === w.WarehouseID);
+      const isYardim = (String(w.WarehouseID).toUpperCase() === 'DEP-YARDIM');
+      const icon = isYardim ? 'bi-heart-fill text-danger' : 'bi-building';
       html += `<button class="depo-pill ${isAct ? 'active' : ''}" onclick="selectWarehousePill('${w.WarehouseID}')">
-        <i class="bi bi-building me-1"></i> ${w.DepoAdi} (${cnt})
+        <i class="bi ${icon} me-1"></i> ${w.DepoAdi} (${cnt})
       </button>`;
     });
     bar.innerHTML = html;
@@ -1543,7 +1623,7 @@
       try {
         JsBarcode('#previewBarcodeSvg', bcVal, {
           format: 'CODE128',
-          lineColor: '#0f172a',
+          lineColor: '#0b193d',
           width: 1.25,
           height: 28,
           displayValue: false,
@@ -1572,12 +1652,12 @@
 
       const critInWh = itemsInWh.filter(i => i.kritikMi).length;
       const expInWh = itemsInWh.filter(i => i.suresiYaklasanMi).length;
+      const isYardim = (String(wh.WarehouseID).toUpperCase() === 'DEP-YARDIM');
 
       const cardsHtml = itemsInWh.map(item => {
         const ratio = item.kritikEsik > 0 ? Math.min(100, Math.round((item.mevcutMiktar / (item.kritikEsik * 2)) * 100)) : 100;
         const barColor = item.kritikMi ? 'bg-danger' : 'bg-success';
 
-        // ÜRÜN KODU + DEPO + RAF KONUM BARKODU
         const barcodeVal = buildLocationBarcodeValue(item.urunKodu, item.warehouseId, item.rafKodu);
         const safeProdTitle = String(item.urunAdi || '').replace(/'/g, "\\'");
         const locTitle = `${item.warehouseId} (${item.depoAdi}) • Raf: ${item.rafKodu}`;
@@ -1636,14 +1716,14 @@
           <div class="warehouse-header">
             <div>
               <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-primary px-2.5 py-1.5">${wh.WarehouseID}</span>
+                <span class="badge ${isYardim ? 'bg-danger' : 'bg-primary'} px-2.5 py-1.5">${wh.WarehouseID}</span>
                 <h5 class="fw-bolder mb-0">${wh.DepoAdi}</h5>
-                <span class="badge bg-light text-dark border">Raf: ${wh.RafKodu}</span>
+                <span class="badge bg-light text-primary border border-primary-subtle">Raf: ${wh.RafKodu}</span>
               </div>
               <small class="text-muted">${wh.KapasiteAciklama || ''}</small>
             </div>
             <div class="d-flex gap-2 flex-wrap">
-              <span class="badge bg-dark bg-opacity-10 text-dark px-2.5 py-2">${itemsInWh.length} Ürün Kalemi</span>
+              <span class="badge bg-primary bg-opacity-10 text-primary px-2.5 py-2">${itemsInWh.length} Ürün Kalemi</span>
               ${critInWh > 0 ? `<span class="badge bg-danger px-2.5 py-2">${critInWh} Kritik</span>` : ''}
               ${expInWh > 0 ? `<span class="badge bg-warning text-dark px-2.5 py-2">${expInWh} Süresi ≤3g</span>` : ''}
             </div>
@@ -1754,7 +1834,7 @@
               <span class="small fw-bold ${isCritTotal ? 'text-danger' : 'text-success'}">
                 Toplam: ${p.toplamStok} ${p.OlcuBirimi}
               </span>
-              <span class="badge bg-light text-dark border">Kritik Eşik: ${p.KritikStokEsigi}</span>
+              <span class="badge bg-light text-primary border border-primary-subtle">Kritik Eşik: ${p.KritikStokEsigi}</span>
             </div>
           </div>
         </div>
@@ -1844,12 +1924,14 @@
     container.innerHTML = list.map(n => {
       const isCrit = n.tur === 'KRITIK_STOK';
       const isExp = n.tur === 'STOK_SURESI_UYARI';
+      const isYardim = n.tur === 'YARDIM_DEPOSU_UYARI';
       let icon = 'bi-bell-fill text-primary';
-      let borderColor = '#2563eb';
+      let borderColor = '#1d4ed8';
       if (isCrit) { icon = 'bi-exclamation-octagon-fill text-danger'; borderColor = '#dc2626'; }
       if (isExp) { icon = 'bi-alarm-fill text-warning'; borderColor = '#f59e0b'; }
+      if (isYardim) { icon = 'bi-heart-fill text-danger'; borderColor = '#be123c'; }
 
-      const borderStyle = !n.okunduMu ? `border-start: 4px solid ${borderColor}; background: #f8fafc;` : 'background: #ffffff;';
+      const borderStyle = !n.okunduMu ? `border-start: 4px solid ${borderColor}; background: ${isYardim ? '#fff1f2' : '#eff6ff'};` : 'background: #ffffff;';
       const prodCodeHtml = n.urunKodu
         ? `<span class="badge bg-dark me-1" style="font-size:0.71rem;">${n.urunKodu}</span>`
         : '';
@@ -1864,6 +1946,7 @@
           <div class="d-flex justify-content-between align-items-center mt-1 flex-wrap gap-1">
             <div class="d-flex align-items-center gap-1 flex-wrap">
               <span class="badge bg-light text-dark border" style="font-size:0.7rem;">Kaynak: ${n.olusturan}</span>
+              ${isYardim ? `<span class="badge bg-danger text-white" style="font-size:0.7rem;">Tüm Çalışanlara Açık • Yardım Deposu</span>` : ''}
               ${n.urunKodu ? `<span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle" style="font-size:0.7rem;">Ürün Kodu: ${n.urunKodu}</span>` : ''}
             </div>
             ${!n.okunduMu ? '<span class="badge bg-primary" style="font-size:0.68rem;">Yeni</span>' : '<span class="text-muted" style="font-size:0.7rem;">Okundu</span>'}
@@ -1893,32 +1976,112 @@
   function renderProductManageList() {
     const q = (document.getElementById('prodManageSearch').value || '').toLowerCase();
     const container = document.getElementById('productManageList');
-    const filtered = appData.products.filter(p =>
-      String(p.UrunKodu).toLowerCase().includes(q) ||
-      String(p.UrunAdi).toLowerCase().includes(q) ||
-      String(p.UrunGrubu || '').toLowerCase().includes(q)
+
+    const enriched = appData.products
+      .filter(p =>
+        String(p.UrunKodu).toLowerCase().includes(q) ||
+        String(p.UrunAdi).toLowerCase().includes(q) ||
+        String(p.UrunGrubu || '').toLowerCase().includes(q)
+      )
+      .map(p => {
+        const stocksForProd = appData.stockList.filter(s => s.productId === p.ProductID);
+        const totalStok = stocksForProd.reduce((sum, s) => sum + Number(s.mevcutMiktar || 0), 0);
+
+        const withSkt = stocksForProd.filter(s => s.kalanGun !== null && s.sonKullanmaTarihi && s.sonKullanmaTarihi !== '-');
+        let nearestSkt = null;
+        if (withSkt.length > 0) {
+          withSkt.sort((a, b) => a.kalanGun - b.kalanGun);
+          nearestSkt = withSkt[0];
+        }
+
+        const isExpired = stocksForProd.some(s => Number(s.mevcutMiktar || 0) > 0 && s.kalanGun !== null && s.kalanGun < 0);
+
+        return {
+          ...p,
+          totalStok,
+          nearestSkt,
+          isExpired,
+          sortKey: nearestSkt ? nearestSkt.kalanGun : Number.POSITIVE_INFINITY
+        };
+      });
+
+    enriched.sort((a, b) =>
+      String(a.UrunKodu || '').localeCompare(String(b.UrunKodu || ''), 'tr', { numeric: true, sensitivity: 'base' })
     );
 
-    container.innerHTML = filtered.map(p => {
-      const totalStok = appData.stockList
-        .filter(s => s.productId === p.ProductID)
-        .reduce((sum, s) => sum + Number(s.mevcutMiktar), 0);
+    container.innerHTML = enriched.map(p => {
+      const safeLabel = String(`${p.UrunKodu} - ${p.UrunAdi}`).replace(/'/g, "\\'");
+
+      let sktHtml = `<span class="badge bg-light text-muted border ms-1" style="font-size:0.68rem;">SKT: Yok</span>`;
+      if (p.nearestSkt) {
+        const g = p.nearestSkt.kalanGun;
+        const t = p.nearestSkt.sonKullanmaTarihi;
+        if (g < 0) {
+          sktHtml = `<span class="badge bg-danger ms-1" style="font-size:0.68rem;"><i class="bi bi-x-octagon-fill"></i> Süresi Doldu (${Math.abs(g)}g geçti • ${t})</span>`;
+        } else if (g <= 3) {
+          sktHtml = `<span class="badge bg-warning text-dark ms-1" style="font-size:0.68rem;"><i class="bi bi-alarm-fill"></i> ${g === 0 ? 'Son Gün!' : g + 'g Kaldı'} (${t})</span>`;
+        } else {
+          sktHtml = `<span class="badge bg-light text-dark border ms-1" style="font-size:0.68rem;"><i class="bi bi-calendar-check"></i> SKT: ${t} (${g}g)</span>`;
+        }
+      }
+
+      const rowStyle = p.isExpired
+        ? 'background: #fef2f2; border-radius: 10px; padding-left: 8px; padding-right: 8px;'
+        : '';
+
+      const deleteExpiredBtnHtml = p.isExpired
+        ? `<button class="btn btn-sm btn-warning text-dark fw-semibold rounded-3 flex-shrink-0" onclick="handleDeleteExpiredOnly('${p.ProductID}', '${safeLabel}', ${p.totalStok}, '${p.OlcuBirimi}')">
+            <i class="bi bi-calendar-x"></i> SKT'si Geçen Ürünleri Sil
+          </button>`
+        : '';
 
       return `
-        <div class="d-flex justify-content-between align-items-center border-bottom py-2.5">
-          <div>
-            <span class="badge bg-secondary">${p.UrunKodu}</span>
-            <strong class="ms-1 small">${p.UrunAdi}</strong>
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2.5 gap-2" style="${rowStyle}">
+          <div class="me-1" style="min-width: 0;">
+            <div>
+              <span class="badge bg-secondary">${p.UrunKodu}</span>
+              <strong class="ms-1 small">${p.UrunAdi}</strong>
+              ${sktHtml}
+            </div>
             <div class="text-muted mt-0.5" style="font-size:0.74rem;">
-              Stok: <b class="${totalStok > 0 ? 'text-danger' : 'text-success'}">${totalStok} ${p.OlcuBirimi}</b> • ${p.UrunGrubu || 'Genel'} (<b>${p.StokSuresiGun || 30} Gün</b>)
+              Stok: <b class="${p.totalStok > 0 ? 'text-danger' : 'text-success'}">${p.totalStok} ${p.OlcuBirimi}</b> • ${p.UrunGrubu || 'Genel'} (<b>${p.StokSuresiGun || 30} Gün</b>)
             </div>
           </div>
-          <button class="btn btn-sm btn-outline-danger rounded-3" onclick="handleDeleteProduct('${p.ProductID}', '${p.UrunKodu} - ${p.UrunAdi}', ${totalStok}, '${p.OlcuBirimi}')">
-            <i class="bi bi-trash"></i> Sil
-          </button>
+          <div class="d-flex gap-1 flex-shrink-0">
+            ${deleteExpiredBtnHtml}
+            <button class="btn btn-sm ${p.isExpired || p.totalStok === 0 ? 'btn-danger' : 'btn-outline-danger'} rounded-3 flex-shrink-0" onclick="handleDeleteProduct('${p.ProductID}', '${safeLabel}', ${p.totalStok}, '${p.OlcuBirimi}', ${p.isExpired})">
+              <i class="bi bi-trash"></i> Sil
+            </button>
+          </div>
         </div>
       `;
-    }).join('');
+    }).join('') || '<div class="text-center text-muted py-3 small">Eşleşen ürün bulunamadı.</div>';
+  }
+
+  function handleDeleteExpiredOnly(productId, label, totalStok, birim) {
+    if (!navigator.onLine) {
+      showOfflineWarning();
+      return;
+    }
+
+    openCustomConfirm(
+      'SKT\'Sİ GEÇEN ÜRÜNLERİ SİLME ONAYI',
+      `• Ürün: ${label}\n• İşlem: Yalnızca son kullanma tarihi geçmiş stok kayıtları silinecektir.\n• Not: SKT'si geçmemiş stoklar ve ürün kartı sistemde kalmaya devam eder.`,
+      () => {
+        google.script.run.withSuccessHandler(res => {
+          if (!res.success) {
+            showAlert(res.message, 'warning');
+            return;
+          }
+          showAlert(res.message, 'success');
+          loadAllData();
+        }).deleteExpiredProductStocksOnly({
+          productId,
+          userId: currentUser.userId,
+          userRol: currentUser.rol
+        });
+      }
+    );
   }
 
   function handleAddProduct() {
@@ -1969,19 +2132,24 @@
     });
   }
 
-  function handleDeleteProduct(productId, label, totalStok, birim) {
+  function handleDeleteProduct(productId, label, totalStok, birim, isExpired) {
     if (!navigator.onLine) {
       showOfflineWarning();
       return;
     }
-    if (totalStok > 0) {
-      showAlert(`⚠️ UYARI: "${label}" ürününün depolarda hâlâ ${totalStok} ${birim} mevcut stoğu bulunmaktadır! Mevcut stoğu olan ürün silinemez.`, 'warning');
+
+    if (totalStok > 0 && !isExpired) {
+      showAlert(`⚠️ UYARI: "${label}" ürününün depolarda hâlâ ${totalStok} ${birim} stoğu var ve son kullanma tarihi geçmemiş! Yalnızca stoğu 0 olan veya son kullanma tarihi geçmiş ürünler silinebilir.`, 'warning');
       return;
     }
 
+    const stokNotu = isExpired
+      ? `\n• Durum: Son kullanma tarihi geçmiş!\n• Mevcut Stok: ${totalStok} ${birim} (SKT geçtiği için stoklarla birlikte silinecektir.)`
+      : `\n• Mevcut Stok: 0 ${birim}`;
+
     openCustomConfirm(
-      'ÜRÜN SİLME ONAYI',
-      `• Silinecek Ürün: ${label}\n• Uyarı: Bu ürün katalogdan kalıcı olarak silinecektir.`,
+      isExpired ? 'SKT GEÇMİŞ ÜRÜN SİLME ONAYI' : 'ÜRÜN SİLME ONAYI',
+      `• Silinecek Ürün: ${label}${stokNotu}\n• Uyarı: Bu ürün katalogdan kalıcı olarak silinecektir.`,
       () => {
         google.script.run.withSuccessHandler(res => {
           if (!res.success) {
@@ -2011,7 +2179,7 @@
   }
 
   function switchTab(tabName) {
-    if ((tabName === 'bildirim' || tabName === 'onay' || tabName === 'urunler') && currentUser.rol !== 'Sorumlu') return;
+    if ((tabName === 'onay' || tabName === 'urunler') && currentUser.rol !== 'Sorumlu') return;
 
     document.querySelectorAll('.m-nav-btn, .d-tab-btn').forEach(b => b.classList.remove('active'));
     const mBtn = document.getElementById('nav-' + tabName);
