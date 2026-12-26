@@ -10,8 +10,8 @@
 
 Sistemi doğrudan tarayıcı üzerinden görüntülemek ve test etmek için aşağıdaki bağlantıyı kullanabilirsiniz:
 
-* **Web Uygulaması Linki:** [DepoWMS Uygulamasını Aç](https://script.google.com/macros/s/AKfycbxZEm9q1tnGNajUyUijraWE6opeTJYEwUlzUxpPFm4_f4iyyPMjy-vaIMP2LxpVuPpkGA/exec)
-* **Google Sheets Veritabanı :** [Tablo Bağlantısı](https://docs.google.com/spreadsheets/d/1G6OshwLfONO4L__hahfJIlZK8c6Eu98OthTz15W7jGA/edit?usp=sharing)
+* **Web Uygulaması Linki:** [DepoWMS Uygulamasını Aç](https://script.google.com/macros/s/AKfycbzXqjgiQRoeJtBlRLAI1x0VLhurH2yhkTJUiIXAkTqOsgroPldVlvFX0EDtiKFjpH_7/exec)
+* **Google Sheets Veritabanı :** [Tablo Bağlantısı](https://docs.google.com/spreadsheets/d/1T6Zyj2oyKRZDGfxye2hUmTOX9FnQGuDvxbs8fFDFGsY/edit?usp=sharing)
 
 *(Not: Test etmek için giriş ekranında tanımlı `User ID` ve şifre bilgilerinizi kullanabilirsiniz.)*
 
