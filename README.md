@@ -24,9 +24,9 @@ Bu proje aşağıdaki ekip tarafından geliştirilmiştir:
 | Ad Soyad | Rol / Sorumluluk | İletişim / GitHub |
 | :--- | :--- | :--- |
 | **Talha Yıldız** | Endüstri Mühendisliği Öğrencisi • Proje Geliştirici | [GitHub Profili](https://github.com/Talha4207) |
-| **Melahat Azime Nur Demirel** | Proje Geliştirici  |
-| **Hasan Burak Köse** | Proje Geliştirici | 
-| **Ege İsmail Çokakar** | Proje Geliştirici | 
+| **Melahat Azime Nur Demirel** | Endüstri Mühendisliği Öğrencisi • Proje Geliştirici  |
+| **Hasan Burak Köse** | Endüstri Mühendisliği Öğrencisi • Proje Geliştirici | 
+| **Ege İsmail Çokakar** | Endüstri Mühendisliği Öğrencisi • Proje Geliştirici | 
 
 ---
 
