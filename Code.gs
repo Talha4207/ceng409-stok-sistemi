@@ -1206,3 +1206,118 @@ function syncOfflineTransactions(queue) {
     results: results
   };
 }
+
+// 7. SUNUM GÜNÜ DEMO VERİSİ (SADECE MANUEL ÇALIŞTIRILIR)
+function seedPresentationDemoData() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const prodSheet = ss.getSheetByName('Products');
+  const stockSheet = ss.getSheetByName('Stock');
+  const whSheet = ss.getSheetByName('Warehouses');
+  if (!prodSheet || !stockSheet) {
+    throw new Error('Products veya Stock sayfası bulunamadı.');
+  }
+
+  const fmtDate = (offsetDays) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return "'" + Utilities.formatDate(d, TIMEZONE, 'yyyy-MM-dd');
+  };
+  const nowStr = "'" + getNowTR();
+  const todayStr = fmtDate(0);
+
+  let whIds = ['DEP-MERKEZ', 'DEP-SOGUK', 'DEP-REYON'];
+  if (whSheet && whSheet.getLastRow() > 1) {
+    const rows = whSheet.getRange(2, 1, whSheet.getLastRow() - 1, 1).getValues().flat();
+    const filtered = rows
+      .map(x => String(x || '').trim())
+      .filter(x => x && x.toUpperCase() !== 'DEP-YARDIM');
+    if (filtered.length > 0) whIds = filtered;
+  }
+
+  const groups = [
+    { name: 'Taze Et & Tavuk', unit: 'kg', shelf: 4, minCrit: 10, maxCrit: 20, minQty: 25, maxQty: 60 },
+    { name: 'Hamur İşleri & Ekmek', unit: 'Adet', shelf: 5, minCrit: 20, maxCrit: 40, minQty: 50, maxQty: 120 },
+    { name: 'Sebze', unit: 'kg', shelf: 6, minCrit: 15, maxCrit: 30, minQty: 40, maxQty: 90 },
+    { name: 'Meyve', unit: 'kg', shelf: 8, minCrit: 15, maxCrit: 30, minQty: 40, maxQty: 90 },
+    { name: 'Süt & Süt Ürünleri', unit: 'Adet', shelf: 14, minCrit: 20, maxCrit: 40, minQty: 50, maxQty: 110 },
+    { name: 'Şarküteri & İşlenmiş Et', unit: 'Paket', shelf: 25, minCrit: 15, maxCrit: 30, minQty: 40, maxQty: 95 },
+    { name: 'Yumurta & Kahvaltılık', unit: 'Koli', shelf: 30, minCrit: 8, maxCrit: 15, minQty: 20, maxQty: 45 },
+    { name: 'Atıştırmalık & Kuruyemiş', unit: 'Paket', shelf: 150, minCrit: 25, maxCrit: 50, minQty: 60, maxQty: 150 },
+    { name: 'İçecekler, Çay & Kahve', unit: 'Adet', shelf: 270, minCrit: 30, maxCrit: 60, minQty: 75, maxQty: 180 },
+    { name: 'Temel Gıda & Bakliyat', unit: 'kg', shelf: 365, minCrit: 25, maxCrit: 50, minQty: 65, maxQty: 160 },
+    { name: 'Temizlik & Kağıt Ürünleri', unit: 'Rulo', shelf: 730, minCrit: 15, maxCrit: 30, minQty: 40, maxQty: 95 }
+  ];
+
+  const totalProducts = 200;
+  const buckets = [];
+  for (let i = 0; i < 2; i++) buckets.push('EXPIRED');
+  for (let i = 0; i < 7; i++) buckets.push('EXP_1D');
+  for (let i = 0; i < 7; i++) buckets.push('EXP_2_3D');
+  for (let i = 0; i < 8; i++) buckets.push('LOW_STOCK');
+  while (buckets.length < totalProducts) buckets.push('NORMAL');
+
+  for (let i = buckets.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = buckets[i];
+    buckets[i] = buckets[j];
+    buckets[j] = tmp;
+  }
+
+  const prodHeaders = prodSheet.getRange(1, 1, 1, prodSheet.getLastColumn()).getValues()[0];
+  const hasGroupCol = prodHeaders.indexOf('UrunGrubu') !== -1;
+
+  const prodRows = [];
+  const stockRows = [];
+
+  for (let i = 1; i <= totalProducts; i++) {
+    const prodId = 'PRD-' + String(i).padStart(3, '0');
+    const kod = 'MKT-' + String(i).padStart(3, '0');
+    const grp = groups[i % groups.length];
+    const ad = `${grp.name.split(' ')[0]} Ürünü ${i}`;
+    const esik = grp.minCrit + Math.floor(Math.random() * (grp.maxCrit - grp.minCrit + 1));
+    const whId = whIds[i % whIds.length];
+
+    const mode = buckets[i - 1];
+    let qty = grp.minQty + Math.floor(Math.random() * (grp.maxQty - grp.minQty + 1));
+    let sktOffset = 15 + Math.floor(Math.random() * 120);
+
+    if (mode === 'EXPIRED') {
+      sktOffset = -(1 + (i % 2));
+    } else if (mode === 'EXP_1D') {
+      sktOffset = 1;
+    } else if (mode === 'EXP_2_3D') {
+      sktOffset = 2 + (i % 2);
+    } else if (mode === 'LOW_STOCK') {
+      qty = Math.max(1, Math.floor(esik * 0.4));
+      sktOffset = 20 + Math.floor(Math.random() * 90);
+    } else {
+      sktOffset = 10 + Math.floor(Math.random() * 180);
+    }
+
+    if (hasGroupCol) {
+      prodRows.push([prodId, kod, ad, grp.unit, esik, '', grp.name, grp.shelf]);
+    } else {
+      prodRows.push([prodId, kod, ad, grp.unit, esik, '', grp.shelf]);
+    }
+
+    stockRows.push([
+      'STK-' + String(i).padStart(3, '0'),
+      prodId,
+      whId,
+      qty,
+      nowStr,
+      todayStr,
+      fmtDate(sktOffset)
+    ]);
+  }
+
+  if (prodSheet.getLastRow() > 1) {
+    prodSheet.getRange(2, 1, prodSheet.getLastRow() - 1, prodSheet.getLastColumn()).clearContent();
+  }
+  if (stockSheet.getLastRow() > 1) {
+    stockSheet.getRange(2, 1, stockSheet.getLastRow() - 1, stockSheet.getLastColumn()).clearContent();
+  }
+
+  prodSheet.getRange(2, 1, prodRows.length, prodRows[0].length).setValues(prodRows);
+  stockSheet.getRange(2, 1, stockRows.length, stockRows[0].length).setValues(stockRows);
+}
