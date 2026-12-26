@@ -1253,7 +1253,7 @@ function seedPresentationDemoData() {
   for (let i = 0; i < 2; i++) buckets.push('EXPIRED');
   for (let i = 0; i < 7; i++) buckets.push('EXP_1D');
   for (let i = 0; i < 7; i++) buckets.push('EXP_2_3D');
-  for (let i = 0; i < 8; i++) buckets.push('LOW_STOCK');
+  for (let i = 0; i < 3; i++) buckets.push('LOW_STOCK');
   while (buckets.length < totalProducts) buckets.push('NORMAL');
 
   for (let i = buckets.length - 1; i > 0; i--) {
@@ -1320,4 +1320,60 @@ function seedPresentationDemoData() {
 
   prodSheet.getRange(2, 1, prodRows.length, prodRows[0].length).setValues(prodRows);
   stockSheet.getRange(2, 1, stockRows.length, stockRows[0].length).setValues(stockRows);
+}
+
+// 8. MEVCUT ÜRÜNLERİ BOZMADAN SADECE 3 KRİTİK STOK BIRAK (MANUEL ÇALIŞTIRILIR)
+function setOnlyThreeCriticalStocks() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const prodSheet = ss.getSheetByName('Products');
+  const stockSheet = ss.getSheetByName('Stock');
+
+  if (!prodSheet || !stockSheet) {
+    throw new Error('Products veya Stock sayfası bulunamadı.');
+  }
+
+  const prodData = prodSheet.getDataRange().getValues();
+  const prodHeaders = prodData[0];
+  const prodIdIdx = prodHeaders.indexOf('ProductID');
+  const critIdx = prodHeaders.indexOf('KritikStokEsigi');
+
+  if (prodIdIdx === -1 || critIdx === -1) {
+    throw new Error('Products sayfasında ProductID veya KritikStokEsigi sütunu bulunamadı.');
+  }
+
+  const critMap = {};
+  for (let i = 1; i < prodData.length; i++) {
+    const pId = String(prodData[i][prodIdIdx] || '').trim();
+    if (pId) critMap[pId] = Number(prodData[i][critIdx]) || 0;
+  }
+
+  const stockData = stockSheet.getDataRange().getValues();
+  const stockHeaders = stockData[0];
+  const sProdIdx = stockHeaders.indexOf('ProductID');
+  const sQtyIdx = stockHeaders.indexOf('MevcutMiktar');
+
+  if (sProdIdx === -1 || sQtyIdx === -1) {
+    throw new Error('Stock sayfasında ProductID veya MevcutMiktar sütunu bulunamadı.');
+  }
+
+  const criticalProductIds = [];
+  for (let i = 1; i < stockData.length; i++) {
+    const pId = String(stockData[i][sProdIdx] || '').trim();
+    if (pId && !criticalProductIds.includes(pId)) {
+      criticalProductIds.push(pId);
+      if (criticalProductIds.length === 3) break;
+    }
+  }
+
+  for (let i = 1; i < stockData.length; i++) {
+    const pId = String(stockData[i][sProdIdx] || '').trim();
+    const esik = critMap[pId] || 10;
+    const isCritical = criticalProductIds.includes(pId);
+
+    const yeniMiktar = isCritical
+      ? Math.max(1, Math.floor(esik * 0.4))
+      : Math.max(esik + 25, Math.ceil(esik * 1.5));
+
+    stockSheet.getRange(i + 1, sQtyIdx + 1).setValue(yeniMiktar);
+  }
 }
