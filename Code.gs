@@ -38,7 +38,7 @@ function checkRequiresApprovalByUnit(birim, qty) {
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Anadolu WMS - Kurumsal Market & Depo Yönetim Sistemi')
+    .setTitle('Depo WMS - Akıllı Market & Depo Sistemi')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -369,7 +369,7 @@ function verifyTcKimlik(tcInput) {
   };
 }
 
-// 1C. ŞİFREMİ UNUTTUM - YENİ ŞİFRE KAYDETME & SORUMLULARA BİLDİRİM
+// 1C. ŞİFREMİ UNUTTUM - YENİ ŞİFRE KAYDETME, AÇIK OTURUMU DÜŞÜRME & SORUMLULARA BİLDİRİM
 function resetPasswordWithTc(tcInput, newPassword) {
   const lock = LockService.getScriptLock();
   try {
@@ -401,7 +401,17 @@ function resetPasswordWithTc(tcInput, newPassword) {
 
     userData.sheet.getRange(targetUser._rowIndex, passColIndex + 1).setValue(cleanNewPass);
 
-    const { notifSheet } = ensureSystemSheets();
+    // Şifre yenilendiğinde ActiveSessions sayfasındaki açık oturumları düşür
+    const { notifSheet, sessionSheet } = ensureSystemSheets();
+    const targetUserId = String(targetUser.UserID).trim();
+    if (sessionSheet && sessionSheet.getLastRow() > 1) {
+      const sessionData = getSheetData('ActiveSessions');
+      const rowsToDelete = sessionData.rows
+        .filter(s => String(s.UserID).trim() === targetUserId)
+        .sort((a, b) => b._rowIndex - a._rowIndex);
+      rowsToDelete.forEach(r => sessionData.sheet.deleteRow(r._rowIndex));
+    }
+
     const sorumlular = userData.rows.filter(u => String(u.Rol).trim() === 'Sorumlu');
     const sorumluListStr = sorumlular.map(s => `${s.AdSoyad} (${s.UserID})`).join(', ');
 
@@ -409,7 +419,7 @@ function resetPasswordWithTc(tcInput, newPassword) {
       notifSheet,
       'SIFRE_SIFIRLAMA',
       `Şifre Değişikliği: ${targetUser.AdSoyad}`,
-      `${targetUser.AdSoyad} (ID: ${targetUser.UserID} - ${targetUser.Rol}) TC Kimlik doğrulaması ile yeni şifre oluşturdu. Bilgilendirilen Sorumlular: ${sorumluListStr}.`,
+      `${targetUser.AdSoyad} (ID: ${targetUser.UserID} - ${targetUser.Rol}) TC Kimlik doğrulaması ile yeni şifre oluşturdu ve varsa açık oturumu sonlandırıldı. Bilgilendirilen Sorumlular: ${sorumluListStr}.`,
       '',
       '',
       `${targetUser.UserID} (${targetUser.AdSoyad})`
@@ -417,7 +427,7 @@ function resetPasswordWithTc(tcInput, newPassword) {
 
     return {
       success: true,
-      message: `Sayın ${targetUser.AdSoyad}, yeni şifreniz oluşturuldu ve tüm sorumlulara bildirim gönderildi. User ID (${targetUser.UserID}) ile giriş yapabilirsiniz.`
+      message: `Sayın ${targetUser.AdSoyad}, yeni şifreniz oluşturuldu, varsa aktif oturumunuz kapatıldı ve tüm sorumlulara bildirim gönderildi. User ID (${targetUser.UserID}) ile giriş yapabilirsiniz.`
     };
   } finally {
     lock.releaseLock();
@@ -727,7 +737,6 @@ function executeStockUpdate(params) {
   const hasSktCols = stockData.headers.indexOf('SonKullanmaTarihi') !== -1;
 
   if (islemTuru === 'GIRIS') {
-    // Aynı ürün + aynı depo + AYNI SKT olan bir satır var mı diye kontrol et
     const targetRow = stockData.rows.find(s => {
       if (s.ProductID !== productId || s.WarehouseID !== hedefDepoId) return false;
       if (!hasSktCols) return true;
@@ -739,14 +748,11 @@ function executeStockUpdate(params) {
     });
 
     if (targetRow) {
-      // SKT'ler birebir aynıysa mevcut satıra ekle (eski SKT sabit kalır)
       oncekiStok = Number(targetRow.MevcutMiktar);
       yeniStok = oncekiStok + qty;
       stockData.sheet.getRange(targetRow._rowIndex, 4).setValue(yeniStok);
       stockData.sheet.getRange(targetRow._rowIndex, 5).setValue("'" + nowStr);
     } else {
-      // SKT farklıysa (veya içeride SKT'si geçmiş ürün varsa) YENİ SATIR aç;
-      // böylece eski ürünlerin SKT'si bozulmaz!
       oncekiStok = 0;
       yeniStok = qty;
       const newStockId = 'STK-' + String(stockData.rows.length + 1).padStart(3, '0');
@@ -1162,7 +1168,6 @@ function deleteExpiredProductStocksOnly(payload) {
       ]);
     });
 
-    // Sadece SKT'si geçen satırları sil (satır indeksleri kaymasın diye aşağıdan yukarı)
     expiredRows.sort((a, b) => b.row._rowIndex - a.row._rowIndex).forEach(item => {
       stockData.sheet.deleteRow(item.row._rowIndex);
     });
